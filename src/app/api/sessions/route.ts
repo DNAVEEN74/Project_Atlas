@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { finishSession } from '@/lib/session-service';
+import { sessionExpired } from '@/lib/session-rules';
+import { rateLimit } from '@/lib/rate-limit';
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/core/db/connect";
@@ -26,31 +28,16 @@ export async function POST(req: NextRequest) {
         await dbConnect();
         const userId = authUser.userId;
 
-        // Check for existing in-progress sessions and auto-abandon expired ones
-        const existingSessions = await Session.find({
-            user_id: new mongoose.Types.ObjectId(userId),
-            status: 'IN_PROGRESS'
-        });
-
-        for (const existing of existingSessions) {
-            const timeLimitMs = existing.config?.time_limit_ms;
-            const startedAt = existing.started_at || existing.created_at;
-            if (timeLimitMs && startedAt) {
-                const elapsed = Date.now() - new Date(startedAt).getTime();
-                if (elapsed > timeLimitMs) {
-                    await Session.findByIdAndUpdate(existing._id, {
-                        $set: { status: 'ABANDONED', completed_at: new Date() }
-                    });
-                }
-            }
-        }
-
         const body = await req.json();
         const {
             type = 'SPRINT',
             config
         } = body;
 
+        const blocked = await rateLimit(`session-create:${userId}`, 20, 60_000);
+        if (blocked) return blocked;
+        if (type !== 'QUICK_PRACTICE') return NextResponse.json({ error: 'Use /api/sprint to start a timed sprint' }, { status: 400 });
+        if (!config || !['QUANT','REASONING'].includes(config.subject) || !Number.isInteger(config.question_count) || config.question_count < 1 || config.question_count > 20) return NextResponse.json({ error: 'Choose a subject and 1–20 questions' }, { status: 400 });
         // Config validation
         if (type !== 'QUICK_PRACTICE' && (!config || !config.subject || !config.question_count)) {
             return NextResponse.json(
@@ -212,24 +199,17 @@ export async function POST(req: NextRequest) {
                 subject: finalConfig.subject,
                 patterns: finalConfig.patterns || [],
                 difficulty: finalConfig.difficulty || 'MIXED',
-                question_count: finalConfig.question_count,
-                time_limit_ms: finalConfig.time_limit_ms || 0
+                question_count: questionIds.length,
+                time_limit_ms: 0
             },
             question_ids: questionIds,
+            question_status: questionIds.map((id, index) => ({ question_id: id, status: 'NOT_ATTEMPTED', time_ms: 0, order: index + 1 })),
+            started_at: new Date(),
             status: 'IN_PROGRESS',
             current_index: 0
         });
 
-        // Fetch full question details to return to client (client stores in zustand)
-        // We re-fetch to get them in a consistent Mongoose document format if needed, 
-        // or just use the aggregation if we projected more fields. 
-        // Let's populate.
-        const populatedSession = await Session.findById(session._id).populate('question_ids');
-
-        return NextResponse.json({
-            success: true,
-            session: populatedSession
-        });
+        return NextResponse.json({ success: true, session });
 
     } catch (error) {
         console.error("Create session error:", error);
@@ -256,8 +236,8 @@ export async function GET(req: NextRequest) {
         await dbConnect();
 
         const { searchParams } = new URL(req.url);
-        const limit = parseInt(searchParams.get('limit') || '20');
-        const offset = parseInt(searchParams.get('offset') || '0');
+        const limit = Math.min(50, Math.max(1, Number(searchParams.get('limit')) || 20));
+        const offset = Math.max(0, Number(searchParams.get('offset')) || 0);
         const status = searchParams.get('status');
 
         const query: any = { user_id: authUser.userId };
@@ -269,25 +249,15 @@ export async function GET(req: NextRequest) {
             .sort({ created_at: -1 })
             .skip(offset)
             .limit(limit)
-            .populate(status === 'IN_PROGRESS' ? 'question_ids' : '')
             .lean();
 
-        // Auto-abandon expired in-progress sessions before returning
-        const now = Date.now();
-        const result = sessions.map((s: any) => {
-            if (s.status === 'IN_PROGRESS' && s.config?.time_limit_ms) {
-                const startedAt = s.started_at || s.created_at;
-                const elapsed = now - new Date(startedAt).getTime();
-                if (elapsed > s.config.time_limit_ms) {
-                    // Mark as abandoned (async, fire-and-forget)
-                    Session.findByIdAndUpdate(s._id, {
-                        $set: { status: 'ABANDONED', completed_at: new Date() }
-                    }).exec();
-                    return { ...s, status: 'ABANDONED' };
-                }
-            }
-            return s;
-        });
+        const result = [];
+        for (const session of sessions) {
+            if (session.status === 'IN_PROGRESS' && sessionExpired(session)) {
+                const ended = await finishSession(authUser.userId, session._id.toString(), 'timeout');
+                if (status !== 'IN_PROGRESS') result.push({ ...session, ...ended });
+            } else result.push(session);
+        }
 
         return NextResponse.json({
             data: result

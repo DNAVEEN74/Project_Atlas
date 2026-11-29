@@ -1,3 +1,4 @@
+import { authRateLimit } from '@/lib/rate-limit';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
@@ -7,8 +8,10 @@ import User from '@/core/models/User';
 export async function POST(req: Request) {
     try {
         const { token, newPassword } = await req.json();
+        const blocked = await authRateLimit(req, 'reset-password', undefined);
+        if (blocked) return blocked;
 
-        if (!token || !newPassword) {
+        if (typeof token !== 'string' || typeof newPassword !== 'string' || !token || !newPassword) {
             return NextResponse.json({ error: 'Token and new password are required' }, { status: 400 });
         }
 

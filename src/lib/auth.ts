@@ -3,7 +3,11 @@ import jwt from 'jsonwebtoken';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production';
+function jwtSecret() {
+    const secret = process.env.JWT_SECRET;
+    if (!secret || secret.length < 32) throw new Error('JWT_SECRET must contain at least 32 characters');
+    return secret;
+}
 const JWT_EXPIRES_IN = '7d';
 const COOKIE_NAME = 'atlas_auth_token';
 
@@ -31,7 +35,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
  * Generate a JWT token
  */
 export function generateToken(payload: JWTPayload): string {
-    return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+    return jwt.sign(payload, jwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 }
 
 /**
@@ -39,7 +43,7 @@ export function generateToken(payload: JWTPayload): string {
  */
 export function verifyToken(token: string): JWTPayload | null {
     try {
-        return jwt.verify(token, JWT_SECRET) as JWTPayload;
+        return jwt.verify(token, jwtSecret()) as JWTPayload;
     } catch {
         return null;
     }

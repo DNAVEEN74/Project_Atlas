@@ -31,6 +31,7 @@ interface QuestionData {
 
 interface SprintSessionLayoutProps {
     question: QuestionData;
+    busy?: boolean;
     session: any; // SprintSession type
     questionElapsed: number; // Time spent on current question
     timer: {
@@ -53,6 +54,7 @@ interface SprintSessionLayoutProps {
 
 export function SprintSessionLayout({
     question,
+    busy = false,
     session,
     questionElapsed,
     timer,
@@ -118,10 +120,10 @@ export function SprintSessionLayout({
             <header className="h-20 border-b border-neutral-800 bg-[#1a1a1a]/90 backdrop-blur-md flex items-center justify-between px-6 lg:px-8 shrink-0 relative z-40">
                 <div className="flex items-center gap-6">
                     <div className="flex flex-col">
-                        <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider mb-0.5">Time Remaining</span>
+                        <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider mb-0.5">{session.config.time_limit_ms > 0 ? 'Time Remaining' : 'Practice Time'}</span>
                         <div className={`flex items-center gap-2 text-3xl font-mono font-black tracking-tight ${getTimerColor()} drop-shadow-sm`}>
                             <TimerIcon sx={{ fontSize: '1.8rem' }} />
-                            {formatTime(timer.remaining)}
+                            {formatTime(session.config.time_limit_ms > 0 ? timer.remaining : timer.elapsed)}
                         </div>
                     </div>
                     <div className="hidden sm:flex flex-col border-l border-neutral-800 pl-6 h-10 justify-center">
@@ -258,14 +260,14 @@ export function SprintSessionLayout({
             {/* Sticky Footer Action Bar */}
             <div className="p-4 bg-[#1a1a1a] border-t border-neutral-800 shrink-0 flex items-center gap-3 lg:px-8 z-30 relative">
                 <button
-                    onClick={onSkip}
+                    onClick={onSkip} disabled={busy}
                     className="px-6 py-3.5 rounded-xl border border-neutral-700 text-neutral-300 font-bold hover:bg-neutral-800 hover:text-white transition-all flex-1 lg:flex-none lg:w-48"
                 >
                     Skip Question
                 </button>
                 <button
                     onClick={onSubmit}
-                    disabled={!selectedOption}
+                    disabled={!selectedOption || busy}
                     className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold hover:from-amber-400 hover:to-orange-500 transition-all flex-[2] lg:flex-none lg:w-64 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
                 >
                     <span>Submit Answer</span>

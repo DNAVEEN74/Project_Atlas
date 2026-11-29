@@ -5,7 +5,8 @@ import Attempt from "@/core/models/Attempt";
 import Question from "@/core/models/Question";
 import User from "@/core/models/User";
 import DailyActivity from "@/core/models/DailyActivity";
-import Session from "@/core/models/Session";
+import { recordSessionAttempt } from '@/lib/session-service';
+import { apiError } from '@/lib/api-error';
 import { getCurrentUser } from "@/lib/auth";
 
 /**
@@ -25,6 +26,7 @@ export async function POST(req: NextRequest) {
 
         const body = await req.json();
         const { questionId, optionSelected, timeMs, sessionId, isSprint } = body;
+        if (sessionId) return NextResponse.json(await recordSessionAttempt(authUser.userId, sessionId, questionId, optionSelected));
 
         if (!questionId || !optionSelected) {
             return NextResponse.json(
@@ -46,35 +48,6 @@ export async function POST(req: NextRequest) {
         const userObjectId = new mongoose.Types.ObjectId(authUser.userId);
         const questionObjectId = new mongoose.Types.ObjectId(questionId);
 
-        // Server-side timer validation for sprint sessions
-        if (sessionId) {
-            const session = await Session.findById(sessionId).lean();
-            if (session) {
-                if ((session as any).status !== 'IN_PROGRESS') {
-                    return NextResponse.json(
-                        { error: "Session is no longer active" },
-                        { status: 400 }
-                    );
-                }
-                const timeLimitMs = (session as any).config?.time_limit_ms;
-                const startedAt = (session as any).started_at || (session as any).created_at;
-                if (timeLimitMs && startedAt) {
-                    const elapsed = Date.now() - new Date(startedAt).getTime();
-                    // Allow 5s grace period for network latency
-                    if (elapsed > timeLimitMs + 5000) {
-                        // Auto-abandon the expired session
-                        await Session.findByIdAndUpdate(sessionId, {
-                            $set: { status: 'ABANDONED', completed_at: new Date() }
-                        });
-                        return NextResponse.json(
-                            { error: "Session time has expired" },
-                            { status: 400 }
-                        );
-                    }
-                }
-            }
-        }
-
         // Create the Attempt record
         const attempt = await Attempt.create({
             user_id: userObjectId,
@@ -87,17 +60,6 @@ export async function POST(req: NextRequest) {
             pattern: (question as any).pattern,
             difficulty: (question as any).difficulty,
         });
-
-        // Update Session if applicable
-        if (sessionId) {
-            await Session.findByIdAndUpdate(sessionId, {
-                $push: { attempt_ids: attempt._id },
-                $inc: {
-                    correct_count: is_correct ? 1 : 0,
-                    total_time_ms: timeMs || 0
-                }
-            });
-        }
 
         // Update DailyActivity
         // Use provided localDate if available, otherwise calculate from server time
@@ -239,13 +201,7 @@ export async function POST(req: NextRequest) {
             },
         });
 
-    } catch (error) {
-        console.error("Create attempt error:", error);
-        return NextResponse.json(
-            { error: "Failed to record attempt" },
-            { status: 500 }
-        );
-    }
+    } catch (error) { return apiError(error); }
 }
 
 /**
@@ -289,11 +245,5 @@ export async function GET(req: NextRequest) {
             }))
         });
 
-    } catch (error) {
-        console.error("Get attempts error:", error);
-        return NextResponse.json(
-            { error: "Failed to fetch attempts" },
-            { status: 500 }
-        );
-    }
+    } catch (error) { return apiError(error); }
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/core/db/connect";
+import { authRateLimit } from '@/lib/rate-limit';
 import mongoose from "mongoose";
 
 // Lightweight schema for exam interest tracking
@@ -25,7 +26,9 @@ export async function POST(req: NextRequest) {
         const body = await req.json();
         const { email, examName, fullName } = body;
 
-        if (!email || !examName) {
+        const blocked = await authRateLimit(req, 'exam-request', email);
+        if (blocked) return blocked;
+        if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof examName !== 'string' || examName.length > 100 || (fullName && (typeof fullName !== 'string' || fullName.length > 100))) {
             return NextResponse.json(
                 { error: "email and examName are required" },
                 { status: 400 }

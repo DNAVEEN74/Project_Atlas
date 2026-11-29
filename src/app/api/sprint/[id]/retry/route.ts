@@ -44,20 +44,13 @@ export async function POST(
         const timePerQ = DIFFICULTY_CONFIG[config.difficulty as keyof typeof DIFFICULTY_CONFIG]?.timePerQ || 60;
         const totalTimeAllowed = question_ids.length * timePerQ * 1000; // in ms
 
-        // Create a new session ID for the retry
-        const sessionId = `sprint_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-
-        // Convert ObjectIds to strings
-        const questionIds = question_ids.map((qId: any) => qId.toString());
-
-        return NextResponse.json({
-            success: true,
-            sessionId,
-            questionIds,
-            totalTimeAllowed,
-            subject: config.subject,
-            difficulty: config.difficulty
+        const session = await Session.create({
+            user_id: user.userId, type: originalSession.type,
+            config: { ...config, time_limit_ms: originalSession.type === 'QUICK_PRACTICE' ? 0 : totalTimeAllowed },
+            question_ids, question_status: question_ids.map((id, index) => ({ question_id: id, status: 'NOT_ATTEMPTED', time_ms: 0, order: index + 1 })),
+            current_index: 0, started_at: new Date(), status: 'IN_PROGRESS',
         });
+        return NextResponse.json({ success: true, sessionId: session._id });
 
     } catch (error) {
         console.error('Error retrying sprint:', error);

@@ -63,7 +63,7 @@ export default function ProfilePage() {
     const [formData, setFormData] = useState({
         name: '',
         targetExam: 'SSC_CGL',
-        targetYear: 2025,
+        targetYear: new Date().getFullYear(),
         dailyQuantGoal: 5,
         dailyReasoningGoal: 5,
         avatar_url: ''
@@ -74,7 +74,7 @@ export default function ProfilePage() {
             setFormData({
                 name: user.name || '',
                 targetExam: user.targetExam || 'SSC_CGL',
-                targetYear: user.targetYear || 2025,
+                targetYear: Math.max(new Date().getFullYear(), user.targetYear || 0),
                 dailyQuantGoal: user.dailyQuantGoal || 5,
                 dailyReasoningGoal: user.dailyReasoningGoal || 5,
                 avatar_url: user.avatar_url || ''
@@ -333,13 +333,13 @@ export default function ProfilePage() {
                                             <CustomSelect
                                                 value={formData.targetYear.toString()}
                                                 onChange={(val) => setFormData({ ...formData, targetYear: parseInt(val) })}
-                                                options={[2025, 2026, 2027].map(y => ({ value: y.toString(), label: y.toString() }))}
+                                                options={Array.from({ length: 6 }, (_, i) => new Date().getFullYear() + i).map(y => ({ value: y.toString(), label: y.toString() }))}
                                                 className="w-full"
                                             />
                                             </div>
                                         ) : (
                                             <div className="px-4 py-2.5 bg-[#0a0a0a] border border-transparent rounded-2xl text-sm text-white font-medium">
-                                                {user?.targetYear || 2025}
+                                                {user?.targetYear || new Date().getFullYear()}
                                             </div>
                                         )}
                                     </div>

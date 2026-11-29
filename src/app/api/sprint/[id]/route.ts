@@ -30,7 +30,7 @@ export async function GET(
 
         // Fetch Questions
         const questions = await Question.find({ _id: { $in: session.question_ids } })
-            .select('text options correct_option difficulty subject pattern is_live question_number')
+            .select('text image options difficulty subject pattern is_live question_number')
             .lean();
 
         // Sort questions to match the order in session.question_ids

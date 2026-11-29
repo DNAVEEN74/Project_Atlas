@@ -21,6 +21,9 @@ export default function SprintClient({ session, questions, initialAttempts, user
     const [currentIndex, setCurrentIndex] = useState<number>(session.current_index || 0);
     const [selectedOption, setSelectedOption] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const requestInFlight = useRef(false);
+    const [finishError, setFinishError] = useState(false);
+    const timed = session.config.time_limit_ms > 0;
 
     // Timer State
     // Calculate remaining time based on started_at and time_limit_ms
@@ -59,7 +62,7 @@ export default function SprintClient({ session, questions, initialAttempts, user
             // Update question elapsed time
             setQuestionElapsed(Math.floor((Date.now() - questionStartTime.current) / 1000));
 
-            if (nextTimer.remaining <= 0 && !session.expired) {
+            if (timed && nextTimer.remaining <= 0 && !session.expired) {
                 // Timeout logic handled by API call in handleTimeout
                 clearInterval(interval);
                 handleTimeout();
@@ -78,7 +81,8 @@ export default function SprintClient({ session, questions, initialAttempts, user
     };
 
     const handleAttempt = async () => {
-        if (!selectedOption || isSubmitting) return;
+        if (!selectedOption || requestInFlight.current) return;
+        requestInFlight.current = true;
         setIsSubmitting(true);
 
         const timeSpent = Date.now() - questionStartTime.current;
@@ -95,25 +99,30 @@ export default function SprintClient({ session, questions, initialAttempts, user
                 })
             });
 
-            if (!res.ok) throw new Error('Failed to submit attempt');
+            if (res.status === 410) { await handleTimeout(); return; }
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to submit answer');
 
             // Move next
             if (currentIndex < questions.length - 1) {
                 setCurrentIndex((prev: number) => prev + 1);
             } else {
-                handleComplete();
+                setCurrentIndex(questions.length);
+                await handleComplete();
             }
 
         } catch (error) {
             console.error(error);
             showError('Failed to submit answer. Please try again.');
         } finally {
+            requestInFlight.current = false;
             setIsSubmitting(false);
         }
     };
 
     const handleSkip = async () => {
-        if (isSubmitting) return;
+        if (requestInFlight.current) return;
+        requestInFlight.current = true;
         setIsSubmitting(true);
 
         const timeSpent = Date.now() - questionStartTime.current;
@@ -129,49 +138,49 @@ export default function SprintClient({ session, questions, initialAttempts, user
                 })
             });
 
-            if (!res.ok) throw new Error('Failed to skip');
+            if (res.status === 410) { await handleTimeout(); return; }
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to skip');
 
             if (currentIndex < questions.length - 1) {
                 setCurrentIndex((prev: number) => prev + 1);
             } else {
-                handleComplete();
+                setCurrentIndex(questions.length);
+                await handleComplete();
             }
 
         } catch (error) {
             console.error(error);
             showError('Failed to skip question.');
         } finally {
+            requestInFlight.current = false;
             setIsSubmitting(false);
         }
     };
 
-    const handleComplete = async () => {
+    const finish = async (action: 'complete' | 'timeout' | 'abandon') => {
+        setFinishError(false);
         try {
-            await fetch(`/api/sprint/${session._id}/complete`, { method: 'PUT' });
-            router.replace(`/sprint/${session._id}/review`);
+            const res = await fetch(`/api/sprint/${session._id}/${action}`, { method: 'PUT' });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Could not finish session');
+            router.replace(`/sprint/${session._id}/summary`);
         } catch (error) {
-            console.error("Completion error", error);
+            setFinishError(true);
+            showError(error instanceof Error ? error.message : 'Could not finish session. Please retry.');
         }
     };
+    const handleComplete = () => finish('complete');
+    const handleAbandon = () => finish('abandon');
+    const handleTimeout = () => finish('timeout');
 
-    const handleAbandon = async () => {
-        try {
-            await fetch(`/api/sprint/${session._id}/abandon`, { method: 'PUT' });
-            router.replace('/sprint');
-        } catch (error) {
-            console.error("Abandon error", error);
-        }
-    };
-
-
-    const handleTimeout = async () => {
-        try {
-            await fetch(`/api/sprint/${session._id}/timeout`, { method: 'PUT' });
-            router.replace(`/sprint/${session._id}/review`);
-        } catch (error) {
-            console.error("Timeout error", error);
-        }
-    };
+    if (!currentQuestion || (timed && timer.remaining <= 0)) return (
+        <main className="min-h-screen bg-[#0f0f0f] text-white grid place-content-center gap-4 text-center p-6">
+            <h1 className="text-2xl font-bold">{timed && timer.remaining <= 0 ? 'Time is up' : 'Session complete'}</h1>
+            <p>{finishError ? 'Your progress is saved. Retry opening your results.' : 'Preparing your results…'}</p>
+            <button className="rounded-xl bg-amber-500 text-black p-3" onClick={timed && timer.remaining <= 0 ? handleTimeout : handleComplete}>Open results</button>
+        </main>
+    );
 
     // Transform question for Layout
     const formattedQuestion = {
@@ -190,6 +199,7 @@ export default function SprintClient({ session, questions, initialAttempts, user
         <SprintSessionLayout
             question={formattedQuestion}
             session={session}
+            busy={isSubmitting}
             timer={timer}
             questionElapsed={questionElapsed}
             selectedOption={selectedOption}

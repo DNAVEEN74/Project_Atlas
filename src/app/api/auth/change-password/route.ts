@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/core/db/connect';
 import User from '@/core/models/User';
 import { getCurrentUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/rate-limit';
 import bcrypt from 'bcryptjs';
 
 export async function POST(req: Request) {
@@ -11,9 +12,11 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
+        const blocked = await rateLimit(`change-password:${user.userId}`, 5, 900_000);
+        if (blocked) return blocked;
         const { currentPassword, newPassword } = await req.json();
 
-        if (!currentPassword || !newPassword) {
+        if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
             return NextResponse.json({ error: 'Current and new passwords are required' }, { status: 400 });
         }
 

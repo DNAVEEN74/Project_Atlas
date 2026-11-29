@@ -1,3 +1,4 @@
+import { authRateLimit } from '@/lib/rate-limit';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { Resend } from 'resend';
@@ -5,17 +6,19 @@ import dbConnect from '@/core/db/connect';
 import User from '@/core/models/User';
 import OtpStore from '@/core/models/OtpStore';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+
 
 function generateOTP(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    return crypto.randomInt(100000, 1000000).toString();
 }
 
 export async function POST(req: Request) {
     try {
         const { email } = await req.json();
+        const blocked = await authRateLimit(req, 'send-otp', email);
+        if (blocked) return blocked;
 
-        if (!email) {
+        if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
             return NextResponse.json({ error: 'Email is required' }, { status: 400 });
         }
 
@@ -34,11 +37,11 @@ export async function POST(req: Request) {
         // Upsert into OtpStore — replaces any previous OTP for this email
         await OtpStore.findOneAndUpdate(
             { email: email.toLowerCase().trim() },
-            { otp_hash: hashedOTP, expires_at: expiresAt },
+            { $set: { otp_hash: hashedOTP, expires_at: expiresAt }, $unset: { verification_hash: 1, verified_at: 1 } },
             { upsert: true, new: true }
         );
 
-        await resend.emails.send({
+        const delivery = await new Resend(process.env.RESEND_API_KEY).emails.send({
             from: 'PrepLeague <noreply@mail.prepleague.in>',
             to: email,
             subject: 'Your PrepLeague verification code',
@@ -55,6 +58,7 @@ export async function POST(req: Request) {
                 </div>
             `,
         });
+        if (delivery.error) throw new Error('Email delivery failed');
 
         return NextResponse.json({ success: true, message: 'OTP sent to your email.' });
 

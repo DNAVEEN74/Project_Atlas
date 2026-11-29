@@ -387,23 +387,12 @@ export default function QuestionPage({
     useEffect(() => {
         const sprintParam = searchParams.get('sprint');
         if (sprintParam === 'true') {
-            const stored = sessionStorage.getItem('sprintSession');
-            if (stored) {
-                const session = JSON.parse(stored);
-                setSprintSession(session);
-                setIsSprintMode(true);
-                // Update currentIndex
-                const currentIdx = session.questionIds.indexOf(questionId);
-                if (currentIdx !== -1 && currentIdx !== session.currentIndex) {
-                    session.currentIndex = currentIdx;
-                    sessionStorage.setItem('sprintSession', JSON.stringify(session));
-                    setSprintSession(session);
-                }
-            } else {
-                // Session data not found but param is present - might be stale
-                console.warn('Sprint mode enabled but no session data found');
-                setIsSprintMode(false);
-            }
+            const legacySession = sessionStorage.getItem('sprintSession');
+            try {
+                const legacyId = legacySession ? JSON.parse(legacySession).sessionId : null;
+                router.replace(typeof legacyId === 'string' && /^[a-f\d]{24}$/i.test(legacyId) ? `/sprint/${legacyId}` : '/sprint');
+            } catch { router.replace('/sprint'); }
+            return;
         } else if (sprintParam === null || sprintParam === 'false') {
             // Only clear if explicitly not in sprint mode
             setIsSprintMode(false);

@@ -32,7 +32,7 @@ const EXAM_OPTIONS = [
     { value: 'OTHER', label: 'Other' },
 ];
 
-const YEAR_OPTIONS = [2025, 2026, 2027];
+const YEAR_OPTIONS = Array.from({ length: 4 }, (_, i) => new Date().getFullYear() + i);
 
 export default function RegisterPage() {
     const router = useRouter();
@@ -57,7 +57,7 @@ export default function RegisterPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [targetExam, setTargetExam] = useState('SSC_CGL');
-    const [targetYear, setTargetYear] = useState(2025);
+    const [targetYear, setTargetYear] = useState(new Date().getFullYear());
     const [dailyQuantGoal, setDailyQuantGoal] = useState(10);
     const [dailyReasoningGoal, setDailyReasoningGoal] = useState(10);
     const [customQuantGoal, setCustomQuantGoal] = useState('');

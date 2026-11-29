@@ -1,3 +1,4 @@
+import { authRateLimit } from '@/lib/rate-limit';
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/core/db/connect";
 import User from "@/core/models/User";
@@ -10,9 +11,11 @@ export async function POST(req: NextRequest) {
 
         const body = await req.json();
         const { email, password } = body;
+        const blocked = await authRateLimit(req, 'login', email);
+        if (blocked) return blocked;
 
         // Validation
-        if (!email || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
             return NextResponse.json(
                 { error: "Email and password are required" },
                 { status: 400 }

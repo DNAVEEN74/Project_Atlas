@@ -6,11 +6,15 @@ export interface IOtpStore extends Document {
     otp_hash: string;
     expires_at: Date;
     created_at: Date;
+    verification_hash?: string;
+    verified_at?: Date;
 }
 
 const OtpStoreSchema = new Schema<IOtpStore>({
     email: { type: String, required: true, lowercase: true, trim: true },
     otp_hash: { type: String, required: true },
+    verification_hash: String,
+    verified_at: Date,
     expires_at: { type: Date, required: true },
 }, {
     timestamps: { createdAt: 'created_at', updatedAt: false },

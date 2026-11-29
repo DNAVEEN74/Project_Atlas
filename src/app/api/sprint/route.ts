@@ -3,6 +3,7 @@ import dbConnect from '@/core/db/connect';
 import Question from '@/core/models/Question';
 import Session from '@/core/models/Session';
 import { getCurrentUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/rate-limit';
 import { DIFFICULTY_CONFIG } from '@/lib/sprint-config';
 
 export async function POST(req: NextRequest) {
@@ -16,6 +17,11 @@ export async function POST(req: NextRequest) {
 
         const body = await req.json();
         const { subject, difficulty, topics, questionCount } = body;
+        const blocked = await rateLimit(`session-create:${user.userId}`, 20, 60_000);
+        if (blocked) return blocked;
+        if (!['QUANT','REASONING'].includes(subject) || !['EASY','MEDIUM','HARD','MIXED'].includes(difficulty) || !Number.isInteger(questionCount) || questionCount < 1 || questionCount > 50 || (topics !== undefined && (!Array.isArray(topics) || topics.length > 100 || !topics.every((t: unknown) => typeof t === 'string' && t.length < 100)))) {
+            return NextResponse.json({ error: 'Invalid sprint configuration' }, { status: 400 });
+        }
 
         if (!subject || !difficulty || !questionCount) {
             return NextResponse.json({ success: false, error: 'Subject, difficulty, and question count are required' }, { status: 400 });
@@ -29,7 +35,7 @@ export async function POST(req: NextRequest) {
 
         // Handle topics
         if (topics && topics.length > 0 && !topics.includes('ALL')) {
-            query.topic = { $in: topics }; // Assuming 'topic' field in Question model
+            query.$or = [{ topic: { $in: topics } }, { pattern: { $in: topics } }]; // Assuming 'topic' field in Question model
             // If the field is 'pattern', change to: query.pattern = { $in: topics };
             // Let's verify commonly used field. Previous code used query.topic.
         }
@@ -94,7 +100,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
             success: true,
             sessionId: session._id, // Returning _id as sessionId
-            questions, // Frontend needs full question data
+            questionIds: questions.map(q => q._id),
             totalTimeAllowed,
             subject,
             difficulty,

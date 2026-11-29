@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-// TODO: Implement distributed rate limiting using Redis (e.g. Upstash)
+// Rate limits run inside server routes using shared MongoDB counters (lib/rate-limit.ts).
 
 export function middleware(request: NextRequest) {
     const token = request.cookies.get('atlas_auth_token')?.value;

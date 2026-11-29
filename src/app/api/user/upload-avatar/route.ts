@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadImage, generateImageKey } from '@/lib/r2';
+import { validateImage } from '@/lib/upload-validation';
+import { rateLimit } from '@/lib/rate-limit';
 import dbConnect from '@/core/db/connect';
 import User from '@/core/models/User';
 import { getCurrentUser } from '@/lib/auth';
@@ -11,6 +13,8 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
+        const blocked = await rateLimit(`avatar:${authUser.userId}`, 10, 60_000);
+        if (blocked) return blocked;
         const formData = await request.formData();
         const file = formData.get('file') as File;
 
@@ -37,6 +41,8 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        const imageError = await validateImage(file);
+        if (imageError) return NextResponse.json({ error: imageError }, { status: 400 });
         // Convert File to Buffer
         const bytes = await file.arrayBuffer();
         const buffer = Buffer.from(bytes);

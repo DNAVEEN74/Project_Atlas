@@ -71,7 +71,7 @@ const UserSchema: Schema = new Schema(
 
         target_year: {
             type: Number,
-            default: 2025,
+            default: () => new Date().getFullYear(),
         },
 
         config: {

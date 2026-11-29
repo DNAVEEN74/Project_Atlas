@@ -163,7 +163,7 @@ const DailyProgressHero = ({
 
                     {/* Action Buttons */}
                     <div className="flex gap-3 mt-auto">
-                        <Link href="/problems" className="flex-1">
+                        <Link href="#quick-practice" className="flex-1">
                             <button className="w-full h-12 bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-90 text-white font-semibold rounded-full transition-all flex items-center justify-center gap-2 active:scale-[0.98] duration-200 shadow-lg shadow-orange-500/20 border border-orange-500/20">
                                 {buttonIcon}
                                 {buttonText}

@@ -90,7 +90,7 @@ export default function SprintSummaryByIdPage() {
                 const histRes = await fetch('/api/sprint/history?limit=5');
                 if (histRes.ok) {
                     const histData = await histRes.json();
-                    setHistory(histData.reverse()); // Show oldest to newest
+                    setHistory(histData.sessions?.slice().reverse() || []); // Show oldest to newest
                 }
 
             } catch (error) {
@@ -121,18 +121,7 @@ export default function SprintSummaryByIdPage() {
 
             if (res.ok) {
                 const data = await res.json();
-                // Store session data with startTime
-                sessionStorage.setItem('sprintSession', JSON.stringify({
-                    sessionId: data.sessionId,
-                    questionIds: data.questionIds,
-                    subject: data.subject,
-                    difficulty: data.difficulty,
-                    totalTimeAllowed: data.totalTimeAllowed,
-                    currentIndex: 0,
-                    startTime: Date.now()
-                }));
-                // Navigate to first question
-                router.push(`/problems/${data.questionIds[0]}?section=${data.subject}&sprint=true`);
+                router.push(`/sprint/${data.sessionId}`);
             } else {
                 console.error('Failed to retry sprint');
                 alert('Failed to retry sprint. Please try again.');

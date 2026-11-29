@@ -6,19 +6,23 @@ import { useRouter } from 'next/navigation';
 
 interface QuickPracticeProps {
     questions_left: number;
+    subject?: 'QUANT' | 'REASONING';
     weak_topics: string[];
     className?: string;
 }
 
 const QuickPracticeCard: React.FC<QuickPracticeProps> = ({
     questions_left,
+    subject = 'QUANT',
     weak_topics,
     className
 }) => {
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
 
     const handleStartPractice = async () => {
+        setError('');
         setIsLoading(true);
         try {
             const res = await fetch('/api/sessions', {
@@ -27,27 +31,18 @@ const QuickPracticeCard: React.FC<QuickPracticeProps> = ({
                 body: JSON.stringify({
                     type: 'QUICK_PRACTICE',
                     config: {
-                        subject: 'QUANT',
-                        question_count: Math.min(questions_left, 10),
+                        subject,
+                        question_count: Math.min(Math.max(questions_left, 5), 10),
                     }
                 })
             });
 
-            if (!res.ok) throw new Error('Failed to create session');
-
             const data = await res.json();
-            if (data.session && data.session.question_ids && data.session.question_ids.length > 0) {
-                const qIds = data.session.question_ids.map((q: any) => q._id || q);
-                sessionStorage.setItem('practiceSession', JSON.stringify({
-                    questionIds: qIds,
-                    currentIndex: 0,
-                    section: data.session.config?.subject || 'QUANT',
-                    topic: 'Mixed'
-                }));
-                router.push(`/problems/${qIds[0]}?practice=true&section=${data.session.config?.subject || 'QUANT'}`);
-            }
+            if (!res.ok) throw new Error(data.error || 'Failed to create session');
+            router.push(`/sprint/${data.session._id}`);
+
         } catch (error) {
-            console.error("Quick Practice Error:", error);
+            setError(error instanceof Error ? error.message : 'Could not start practice');
             setIsLoading(false);
         }
     };
@@ -58,7 +53,7 @@ const QuickPracticeCard: React.FC<QuickPracticeProps> = ({
             <div>
                 <div className="flex items-center gap-2 mb-4">
                     <span className="text-2xl">⚡</span>
-                    <h3 className="font-bold text-indigo-400 text-lg">Quick Practice</h3>
+                    <h3 className="font-bold text-indigo-400 text-lg">{subject === 'QUANT' ? 'Quant' : 'Reasoning'} Quick Practice</h3>
                 </div>
 
                 <p className="text-neutral-400 mb-6 text-sm">
@@ -82,6 +77,7 @@ const QuickPracticeCard: React.FC<QuickPracticeProps> = ({
                 )}
             </div>
 
+            {error && <p role="alert" className="text-rose-400 mb-3">{error}</p>}
             <button
                 onClick={handleStartPractice}
                 disabled={isLoading}

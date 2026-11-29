@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/core/db/connect";
+import Question from '@/core/models/Question';
+import User from '@/core/models/User';
+import { rateLimit } from '@/lib/rate-limit';
 import Report from "@/core/models/Report";
 import { getCurrentUser, requireAdmin } from "@/lib/auth";
 
@@ -29,6 +32,10 @@ export async function POST(req: NextRequest) {
             );
         }
 
+        const blocked = await rateLimit(`report:${authUser.userId}`, 20, 3_600_000);
+        if (blocked) return blocked;
+        if (!mongoose.isObjectIdOrHexString(questionId) || typeof reason !== 'string' || reason.length > 200 || (description !== undefined && (typeof description !== 'string' || description.length > 2000))) return NextResponse.json({ error: 'Invalid report' }, { status: 400 });
+        if (!await Question.exists({ _id: questionId, is_live: true })) return NextResponse.json({ error: 'Question not found' }, { status: 404 });
         const report = await Report.create({
             user_id: new mongoose.Types.ObjectId(authUser.userId),
             question_id: new mongoose.Types.ObjectId(questionId),
@@ -83,7 +90,7 @@ export async function GET(req: NextRequest) {
             const reports = await Report.find(query)
                 .sort({ created_at: 1 })
                 .populate('question_id', 'text pattern subject')
-                .populate('user_id', 'profile.name email')
+                .populate({ path: 'user_id', select: 'profile.name email', model: User })
                 .limit(100)
                 .lean();
 

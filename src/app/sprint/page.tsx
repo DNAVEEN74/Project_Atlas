@@ -1,5 +1,6 @@
 "use client";
 
+import ActiveSessions from '@/components/dashboard/ActiveSessions';
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -379,6 +380,7 @@ function SprintSetupContent() {
             <Header activePage="sprint" />
 
             <main className="w-full px-6 lg:px-12 py-8">
+                <ActiveSessions />
                 {/* Section Header */}
                 <div className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div>

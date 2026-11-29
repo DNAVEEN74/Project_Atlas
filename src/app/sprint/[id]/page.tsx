@@ -7,6 +7,8 @@ import Session from '@/core/models/Session';
 import Question from '@/core/models/Question';
 import Attempt from '@/core/models/Attempt';
 import { getCurrentUser } from '@/lib/auth';
+import { finishSession } from '@/lib/session-service';
+import { sessionExpired } from '@/lib/session-rules';
 import SprintClient from './SprintClient';
 
 interface PageProps {
@@ -34,13 +36,18 @@ export default async function SprintSessionPage({ params }: PageProps) {
         redirect('/sprint'); // Session not found
     }
 
+    if (session.status === 'IN_PROGRESS' && (sessionExpired(session) || session.current_index >= session.question_ids.length)) {
+        await finishSession(user.userId, sessionId, sessionExpired(session) ? 'timeout' : 'complete');
+        redirect(`/sprint/${sessionId}/summary`);
+    }
+
     if (session.status === 'COMPLETED' || session.status === 'ABANDONED') {
         redirect(`/sprint/${sessionId}/summary`);
     }
 
     // Fetch Questions
     // We need to fetch all questions for this session to pass to client
-    const questions = await Question.find({ _id: { $in: session.question_ids } }).lean();
+    const questions = await Question.find({ _id: { $in: session.question_ids } }).select('-correct_option -solution').lean();
 
     // Order questions based on session.question_ids
     const questionsMap = new Map(questions.map(q => [q._id.toString(), q]));

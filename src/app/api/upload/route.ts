@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
+import { rateLimit } from '@/lib/rate-limit';
+import { validateImage } from '@/lib/upload-validation';
 import { uploadImage, generateImageKey } from '@/lib/r2';
 
 export async function POST(request: NextRequest) {
     try {
+        const { user, error } = await requireAdmin();
+        if (error) return error;
+        const blocked = await rateLimit(`upload:${user!.userId}`, 60, 60_000);
+        if (blocked) return blocked;
         const formData = await request.formData();
         const file = formData.get('file') as File;
         const questionId = formData.get('questionId') as string;
@@ -16,6 +23,9 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        if (!/^[a-f\d]{24}$/i.test(questionId) || !['question', 'option'].includes(type) || (type === 'option' && !/^[A-D]$/.test(optionId || ''))) return NextResponse.json({ error: 'Invalid image destination' }, { status: 400 });
+        const imageError = await validateImage(file);
+        if (imageError) return NextResponse.json({ error: imageError }, { status: 400 });
         // Convert File to Buffer
         const bytes = await file.arrayBuffer();
         const buffer = Buffer.from(bytes);

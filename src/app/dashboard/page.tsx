@@ -6,6 +6,8 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/layout/Header';
+import QuickPracticeCard from '@/components/dashboard/QuickPracticeCard';
+import ActiveSessions from '@/components/dashboard/ActiveSessions';
 import DailyProgressHero from '@/components/dashboard/DailyProgressHero';
 import Statistics from '@/components/dashboard/Statistics';
 import Heatmap from '@/components/dashboard/Heatmap';
@@ -220,6 +222,11 @@ export default function DashboardPage() {
 
                 <main className="max-w-7xl mx-auto px-4 md:px-6 py-8 space-y-6">
 
+                    <ActiveSessions />
+                    <div id="quick-practice" className="grid gap-4 md:grid-cols-2">
+                        <QuickPracticeCard subject="QUANT" questions_left={Math.max(0, (data.daily_progress?.quant_goal || 5) - (data.daily_progress?.quant_solved || 0))} weak_topics={[]} />
+                        <QuickPracticeCard subject="REASONING" questions_left={Math.max(0, (data.daily_progress?.reasoning_goal || 5) - (data.daily_progress?.reasoning_solved || 0))} weak_topics={[]} />
+                    </div>
                     {/* 1. Hero Section */}
                     <DailyProgressHero
                         dailyGoal={data.daily_progress?.daily_goal || (data.user?.preferences?.daily_quant_goal || 0) + (data.user?.preferences?.daily_reasoning_goal || 0) || 20}

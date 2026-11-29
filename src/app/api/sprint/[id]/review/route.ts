@@ -30,6 +30,7 @@ export async function GET(
             return NextResponse.json({ success: false, error: "Session not found" }, { status: 404 });
         }
 
+        if (session.status === 'IN_PROGRESS') return NextResponse.json({ error: 'Finish the session before reviewing answers' }, { status: 409 });
         // 2. Fetch All Questions
         const questions = await Question.find({ _id: { $in: session.question_ids } }).lean();
 

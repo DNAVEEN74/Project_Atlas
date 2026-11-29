@@ -17,6 +17,7 @@ export async function PUT(req: Request) {
             return NextResponse.json({ error: 'Name and Target Exam are required' }, { status: 400 });
         }
 
+        if (typeof name !== 'string' || name.trim().length > 100 || targetExam !== 'SSC_CGL' || ![dailyQuantGoal, dailyReasoningGoal].every(v => Number.isInteger(v) && v >= 5 && v <= 100) || !Number.isInteger(targetYear) || targetYear < new Date().getFullYear() || targetYear > new Date().getFullYear() + 5) return NextResponse.json({ error: 'Invalid profile preferences' }, { status: 400 });
         await dbConnect();
 
         const updatedUser = await User.findByIdAndUpdate(
@@ -31,7 +32,7 @@ export async function PUT(req: Request) {
                     'preferences.daily_reasoning_goal': dailyReasoningGoal
                 }
             },
-            { new: true }
+            { new: true, runValidators: true }
         ).select('-password_hash');
 
         return NextResponse.json({

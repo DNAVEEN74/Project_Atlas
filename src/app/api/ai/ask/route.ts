@@ -3,12 +3,8 @@ import { GoogleGenAI } from '@google/genai';
 import { getCurrentUser } from '@/lib/auth';
 import dbConnect from '@/core/db/connect';
 import User from '@/core/models/User';
+import { rateLimit } from '@/lib/rate-limit';
 import Question from '@/core/models/Question';
-
-const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { apiVersion: 'v1alpha' }
-});
 
 export async function POST(req: Request) {
     try {
@@ -32,18 +28,11 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'User not found' }, { status: 404 });
         }
 
-        const DAILY_LIMIT = parseInt(process.env.DAILY_AI_QUESTION_LIMIT || '3', 10);
-        const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-        const lastDate = user.stats?.ai_questions_date || '';
-        const usedToday = lastDate === today ? (user.stats?.ai_questions_today || 0) : 0;
-
-        if (usedToday >= DAILY_LIMIT) {
-            return NextResponse.json({
-                error: 'LIMIT_REACHED',
-                message: `You've used all ${DAILY_LIMIT} AI clarifications for today. Come back tomorrow!`
-            }, { status: 429 });
-        }
-
+        const configuredLimit = Number(process.env.DAILY_AI_QUESTION_LIMIT || 3);
+        const DAILY_LIMIT = Number.isInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 3;
+        const today = new Date().toISOString().slice(0, 10);
+        if (messages.length > 30 || messages.some((m: { role?: unknown; content?: unknown }) => !m || !['user','assistant'].includes(String(m.role)) || typeof m.content !== 'string' || m.content.length > 6000)) return NextResponse.json({ error: 'Conversation is too long or invalid' }, { status: 400 });
+        if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: 'AI explanations are temporarily unavailable' }, { status: 503 });
         // 2. Fetch Question Context
         const question = await Question.findById(questionId);
         if (!question) {
@@ -70,8 +59,11 @@ GUARDRAILS (CRITICAL):
 
         // 3. We use gemini-3-flash-preview as requested User
         // Note: the new GoogleGenAI SDK format uses model names like 'gemini-3-flash-preview'
+        const limited = await rateLimit(`ai:${userPayload.userId}:${today}`, DAILY_LIMIT, 86_400_000);
+        if (limited) return NextResponse.json({ error: 'LIMIT_REACHED', message: `You have used your ${DAILY_LIMIT} AI replies for today. Your allowance resets at midnight UTC.` }, { status: 429, headers: limited.headers });
+        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
         const stream = await ai.models.generateContentStream({
-            model: 'gemini-3-flash-preview',
+            model: process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
             contents: messages.map((msg: any) => ({
                 role: msg.role === 'user' ? 'user' : 'model',
                 parts: [{ text: msg.content }]
@@ -81,18 +73,6 @@ GUARDRAILS (CRITICAL):
                 temperature: 0.3,
             }
         });
-
-        // 4. Increment daily usage counter
-        const updateFields: Record<string, any> = {
-            $set: { 'stats.ai_questions_date': today },
-        };
-        if (lastDate !== today) {
-            // New day — reset counter to 1
-            updateFields.$set['stats.ai_questions_today'] = 1;
-        } else {
-            updateFields.$inc = { 'stats.ai_questions_today': 1 };
-        }
-        await User.findByIdAndUpdate(user._id, updateFields);
 
         const readableStream = new ReadableStream({
             async start(controller) {
@@ -119,7 +99,7 @@ GUARDRAILS (CRITICAL):
     } catch (error: any) {
         console.error('AI Ask Error:', error);
         return NextResponse.json(
-            { error: 'Failed to generate response', details: error.message },
+            { error: 'Failed to generate response. Please try again later.' },
             { status: 500 }
         );
     }

@@ -1,16 +1,19 @@
+import { authRateLimit } from '@/lib/rate-limit';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { Resend } from 'resend';
 import dbConnect from '@/core/db/connect';
 import User from '@/core/models/User';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+
 
 export async function POST(req: Request) {
     try {
         const { email } = await req.json();
+        const blocked = await authRateLimit(req, 'forgot-password', email);
+        if (blocked) return blocked;
 
-        if (!email) {
+        if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
             return NextResponse.json({ error: 'Email is required' }, { status: 400 });
         }
 
@@ -29,9 +32,9 @@ export async function POST(req: Request) {
             user.password_reset_expires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
             await user.save();
 
-            const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password?token=${rawToken}`;
+            const resetUrl = `${(process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL || new URL(req.url).origin)}/reset-password?token=${rawToken}`;
 
-            await resend.emails.send({
+            const delivery = await new Resend(process.env.RESEND_API_KEY).emails.send({
                 from: 'PrepLeague <noreply@mail.prepleague.in>',
                 to: email,
                 subject: 'Reset your PrepLeague password',
@@ -48,6 +51,7 @@ export async function POST(req: Request) {
                     </div>
                 `,
             });
+        if (delivery.error) throw new Error('Email delivery failed');
         }
 
         return NextResponse.json({
