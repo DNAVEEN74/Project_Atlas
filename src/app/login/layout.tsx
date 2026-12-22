@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: 'Sign In to PrepLeague',
-    description: 'Log in to your PrepLeague account to continue your SSC CGL, CHSL, and Bank exam preparation.',
+    description: 'Log in to PrepLeague to continue your aptitude and reasoning practice.',
     robots: {
         index: false,
         follow: false,

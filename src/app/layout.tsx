@@ -21,13 +21,13 @@ const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://prepleague.in';
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: {
-    default: "PrepLeague - SSC CGL Exam Preparation",
+    default: "PrepLeague - Aptitude & Reasoning Practice",
     template: "%s | PrepLeague",
   },
-  description: "Master SSC CGL with 3,000+ real PYQs, conceptual AI explanations, high-intensity Sprint drills, and precision analytics. The elite practice platform for Quantitative Aptitude and Reasoning.",
+  description: "Build confidence in aptitude and reasoning with focused practice, clear explanations, timed sprints, and insight into your progress.",
   keywords: [
-    "SSC CGL preparation",
-    "SSC CGL PYQ",
+    "Aptitude practice",
+    "Logical reasoning",
     "Quantitative aptitude",
     "Reasoning practice",
     "Previous year questions",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     "aptitude test",
     "competitive exam preparation",
     "mock test",
-    "SSC CGL 2024",
+    "Placement preparation",
   ],
   authors: [{ name: "PrepLeague" }],
   creator: "PrepLeague",
@@ -56,21 +56,21 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: BASE_URL,
     siteName: "PrepLeague",
-    title: "PrepLeague - SSC CGL Preparation Platform",
-    description: "Master SSC CGL with 3,000+ real PYQs, AI explanations, Sprint drills, and analytics.",
+    title: "PrepLeague - Aptitude & Reasoning Practice",
+    description: "Build aptitude and reasoning skills through focused practice, clear explanations, timed sprints, and progress tracking.",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "PrepLeague - Competitive Exam Preparation Platform",
+        alt: "PrepLeague - Aptitude & Reasoning Practice",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PrepLeague - SSC CGL Preparation Platform",
-    description: "Master SSC CGL with 3,000+ real PYQs, AI explanations, Sprint drills, and analytics.",
+    title: "PrepLeague - Aptitude & Reasoning Practice",
+    description: "Build aptitude and reasoning skills through focused practice, clear explanations, timed sprints, and progress tracking.",
     images: ["/og-image.png"],
   },
   verification: {
@@ -93,7 +93,7 @@ const organizationSchema = {
   name: "PrepLeague",
   url: BASE_URL,
   logo: `${BASE_URL}/logo-final.png`,
-  description: "Elite online platform for SSC CGL, CHSL, and Bank exam preparation with PYQs, explanations, and practice tests.",
+  description: "Aptitude and reasoning practice with clear explanations, timed sprints, and progress tracking.",
   sameAs: [
     // Add your social profiles here as you create them
     // "https://twitter.com/prepleague",

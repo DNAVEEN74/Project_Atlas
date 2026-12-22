@@ -1,0 +1,50 @@
+.page { min-height: 100dvh; background: #0c0c0d; color: #f4f3ef; font-family: var(--font-inter), sans-serif; }
+.page * { box-sizing: border-box; }
+.page :is(a, button):focus-visible { outline: 2px solid #f5b544; outline-offset: 3px; }
+.shell { min-height: 100dvh; }
+.formSide { min-height: 100dvh; display: grid; place-items: center; padding: 48px 24px; }
+.formInner { width: min(100%, 400px); }
+.stage { animation: formEnter 260ms cubic-bezier(.2,.7,.2,1) both; }
+@keyframes formEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.mobileBrand { display: flex; justify-content: center; margin-bottom: 40px; }
+.brand { display: inline-flex; align-items: center; color: #f4f3ef; text-decoration: none; font-size: 21px; font-weight: 700; letter-spacing: -.7px; }
+.brand img { object-fit: contain; margin-right: 8px; }
+.brand span { color: #f5b544; }
+.heading { text-align: center; margin-bottom: 30px; }
+.heading h1 { font-size: 29px; line-height: 1.25; font-weight: 600; letter-spacing: -.8px; margin: 0; }
+.heading p { color: #b9b9bf; font-size: 15px; line-height: 1.55; margin: 10px 0 0; }
+.heading strong { color: #eee; font-weight: 600; overflow-wrap: anywhere; }
+.form { display: grid; gap: 17px; }
+.field label, .labelRow label { display: block; color: #dedee1; font-size: 14px; font-weight: 550; margin-bottom: 8px; }
+.field input { width: 100%; min-height: 50px; border: 1px solid #49494d; border-radius: 8px; background: #171718; color: #f4f3ef; font: inherit; font-size: 15px; padding: 12px 14px; outline: none; }
+.field input::placeholder { color: #92929a; }
+.field input:focus { border-color: #f5b544; }
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #171718 inset; box-shadow: 0 0 0 1000px #171718 inset; -webkit-text-fill-color: #f4f3ef; caret-color: #f4f3ef; }
+.passwordField { position: relative; }
+.passwordField input { padding-right: 52px; }
+.passwordField button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: #b9b9bf; cursor: pointer; }
+.passwordField button:hover { color: #f5b544; }
+.labelRow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.labelRow a { color: #f0c27a; font-size: 13px; text-decoration: none; }
+.labelRow a:hover, .switch a:hover, .terms a:hover { color: #dca64e; }
+.terms { display: flex; align-items: flex-start; gap: 10px; color: #b9b9bf; font-size: 13px; line-height: 1.55; cursor: pointer; }
+.terms input { width: 17px; height: 17px; accent-color: #f5b544; margin-top: 2px; flex-shrink: 0; }
+.terms a, .switch a { color: #f0c27a; text-decoration: none; }
+.submit { width: 100%; min-height: 50px; padding: 12px 16px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid #f5b544; border-radius: 8px; background: #f5b544; color: #1d160a; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease; }
+.submit:hover:not(:disabled) { background: #e6a83d; border-color: #e6a83d; }
+.submit:active:not(:disabled) { transform: scale(.99); }
+.submit:disabled { cursor: not-allowed; opacity: .55; }
+.switch { margin-top: 23px; color: #b9b9bf; font-size: 14px; text-align: center; }
+.switch button { color: #f0c27a; background: none; border: 0; font: inherit; cursor: pointer; }
+.homeLink, .backStep { display: inline-flex; align-items: center; gap: 8px; color: #a9a9af; font-size: 13px; text-decoration: none; }
+.homeLink { display: flex; justify-content: center; margin-top: 24px; }
+.homeLink:hover, .backStep:hover { color: #f5b544; }
+.backStep { background: none; border: 0; padding: 0; margin: 0 0 23px; font: inherit; cursor: pointer; }
+.fieldError { color: #ff777e; font-size: 13px; line-height: 1.5; margin: 8px 0 0; }
+.codeInputs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
+.codeInputs input { width: 100%; height: 58px; border: 1px solid #57575a; border-radius: 8px; background: #171718; color: #f4f3ef; text-align: center; font: inherit; font-size: 22px; }
+.codeInputs input:focus { border-color: #f5b544; outline: none; }
+@media (max-width: 480px) { .formSide { padding: 30px 22px; } .mobileBrand { margin-bottom: 35px; } .heading h1 { font-size: 27px; } .codeInputs { gap: 6px; } .codeInputs input { height: 52px; font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { .submit { transition: none; } .stage { animation: none; } }
