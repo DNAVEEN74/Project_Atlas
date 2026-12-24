@@ -1,351 +1,108 @@
-"use client";
+'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
 import { MathText } from '@/components/ui/MathText';
-import { formatTopicName, formatTime, formatDate } from '@/utils/format';
-import { CustomSelect } from '@/components/ui/CustomSelect';
 import Header from '@/components/layout/Header';
-import {
-    ChevronLeftIcon,
-    ChevronRightIcon,
-    CheckCircleOutlinedIcon,
-    CancelIcon,
-    BarChartOutlinedIcon,
-    BoltIcon,
-    DocumentIcon,
-} from '@/components/icons';
+import { practiceFetch } from '@/lib/practice-browser';
+import { getTopicName } from '@/lib/topicMapping';
+import { formatTime } from '@/utils/format';
 
-interface Question {
-    _id: string;
-    text: string;
-    difficulty: string;
+type Attempt = {
+    id: string;
+    slug: string | null;
+    number: number | null;
+    questionTitle: string;
     subject: string;
     pattern: string;
-    source: {
-        exam: string;
-        year: number;
-    };
-}
-
-interface Attempt {
-    _id: string;
-    q_id: Question;
-    is_correct: boolean;
-    time_ms: number;
+    isCorrect: boolean;
+    optionSelected: string;
+    assisted: boolean;
+    retry: boolean;
+    timeMs: number;
     createdAt: string;
-}
+};
+type History = { data: Attempt[]; pagination: { total: number; page: number; totalPages: number } };
+const control = 'min-h-10 rounded-lg border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-50';
 
 export default function SubmissionsPage() {
-    const router = useRouter();
-    const { user, loading } = useAuth();
-    const [attempts, setAttempts] = useState<Attempt[]>([]);
-    const [pageLoading, setPageLoading] = useState(true);
-    const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0 });
-    const [subjectFilter, setSubjectFilter] = useState('all');
-    const [patternFilter, setPatternFilter] = useState('all');
-    const [availableFilters, setAvailableFilters] = useState<{ subjects: string[], patterns: string[] }>({ subjects: [], patterns: [] });
-    const [resultFilter, setResultFilter] = useState('all');
-    const [difficultyFilter, setDifficultyFilter] = useState('all');
-
-    const [stats, setStats] = useState<any>(null);
-
-    // Fetch stats
-    useEffect(() => {
-        if (user) {
-            fetch('/api/attempts/stats')
-                .then(res => res.json())
-                .then(data => {
-                    if (data.data) {
-                        setStats(data.data);
-                    }
-                })
-                .catch(err => console.error('Failed to fetch stats:', err));
-        }
-    }, [user]);
-
-    // Fetch available filters
-    useEffect(() => {
-        if (user) {
-            fetch('/api/attempts/filters')
-                .then(res => res.json())
-                .then(data => {
-                    if (data.data) {
-                        setAvailableFilters(data.data);
-                    }
-                })
-                .catch(err => console.error('Failed to fetch filters:', err));
-        }
-    }, [user]);
-
-    const ITEMS_PER_PAGE = 20;
-
-    const accentColor = subjectFilter === 'REASONING' ? 'violet' : 'amber';
+    const [history, setHistory] = useState<History>();
+    const [page, setPage] = useState(1);
+    const [subject, setSubject] = useState('');
+    const [difficulty, setDifficulty] = useState('');
+    const [pattern, setPattern] = useState('');
+    const [status, setStatus] = useState('');
+    const [topics, setTopics] = useState<string[]>([]);
+    const [loaded, setLoaded] = useState('');
+    const [error, setError] = useState('');
+    const [reload, setReload] = useState(0);
+    const query = new URLSearchParams({ offset: String((page - 1) * 20), subject, difficulty, pattern, status }).toString();
 
     useEffect(() => {
-        if (!loading && !user) {
-            router.push('/login');
-        }
-    }, [user, loading, router]);
+        const controller = new AbortController();
+        practiceFetch<{ data: { patterns: string[] } }>('/api/attempts/filters', { signal: controller.signal })
+            .then(response => setTopics(response.data.patterns)).catch(() => {});
+        return () => controller.abort();
+    }, []);
 
     useEffect(() => {
-        const fetchAttempts = async () => {
-            setPageLoading(true);
-            try {
-                const offset = (pagination.page - 1) * ITEMS_PER_PAGE;
-                const params = new URLSearchParams({
-                    limit: ITEMS_PER_PAGE.toString(),
-                    offset: offset.toString(),
-                    status: resultFilter, // api expects 'correct' | 'wrong' | 'all'
-                    difficulty: difficultyFilter,
-                    subject: subjectFilter,
-                    pattern: patternFilter
-                });
+        const controller = new AbortController();
+        practiceFetch<History>('/api/attempts/history?' + query, { signal: controller.signal })
+            .then(response => { setHistory(response); setLoaded(query); setError(''); })
+            .catch(error => { if (!controller.signal.aborted) { setError(error.message); setLoaded(query); } });
+        return () => controller.abort();
+    }, [query, reload]);
 
-                const res = await fetch(`/api/attempts/history?${params.toString()}`);
-                const data = await res.json();
-                if (data.data) {
-                    // Map to Attempt shape expected by template
-                    setAttempts(data.data.map((a: any) => ({
-                        _id: a.id,
-                        q_id: {
-                            _id: a.questionId,
-                            text: a.questionTitle,
-                            difficulty: a.difficulty,
-                            subject: a.subject || '',
-                            pattern: a.pattern || '',
-                            source: { exam: '', year: 0 },
-                        },
-                        is_correct: a.isCorrect,
-                        time_ms: a.timeMs,
-                        createdAt: a.createdAt,
-                    })));
-
-                    if (data.pagination) {
-                        setPagination(data.pagination);
-                    }
-                }
-            } catch (error) {
-                console.error('Failed to fetch submissions:', error);
-            }
-            setPageLoading(false);
-        };
-
-        if (user) fetchAttempts();
-    }, [pagination.page, resultFilter, difficultyFilter, subjectFilter, patternFilter, user]);
-
-    const updatePage = (page: number) => {
-        setPagination((prev: any) => ({ ...prev, page }));
-    };
-
-    const getPageNumbers = () => {
-        const totalPages = pagination.totalPages;
-        const current = pagination.page;
-        const pages: (number | string)[] = [];
-        if (totalPages <= 7) {
-            for (let i = 1; i <= totalPages; i++) pages.push(i);
-        } else {
-            if (current <= 3) pages.push(1, 2, 3, 4, '...', totalPages);
-            else if (current >= totalPages - 2) pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-            else pages.push(1, '...', current - 1, current, current + 1, '...', totalPages);
-        }
-        return pages;
-    };
-
-    if (loading || !user) {
-        return (
-            <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-                <div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-500 border-t-transparent"></div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="min-h-screen bg-[#0a0a0a]">
-            <Header activePage="submissions" />
-
-            {/* Main Content */}
-            <main className="w-full px-6 lg:px-12 py-8">
-                <div className="max-w-6xl mx-auto">
-
-                    {/* Top App Bar & Navigation */}
-                    <div className="mb-10">
-                        <Link href="/dashboard" className="inline-flex items-center gap-2 text-[#CAC4D0] hover:text-[#E6E1E5] transition-colors mb-4 rounded-full px-3 py-1.5 hover:bg-[#1f1f1f] -ml-3">
-                            <ChevronLeftIcon sx={{ fontSize: '1.25rem' }} />
-                            <span className="font-medium text-sm tracking-wide">Back to Dashboard</span>
-                        </Link>
-                        <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-[#E6E1E5] flex items-center gap-4">
-                            <DocumentIcon className="text-indigo-400 w-10 h-10" />
-                            All Submissions
-                        </h1>
-                    </div>
-
-
-
-                    {/* Filters */}
-                    <div className="mb-6 flex flex-wrap gap-4">
-                        <CustomSelect
-                            value={subjectFilter}
-                            onChange={(val) => { setSubjectFilter(val); updatePage(1); }}
-                            options={[
-                                { value: 'all', label: 'All Subjects' },
-                                { value: 'QUANT', label: 'Quant' },
-                                { value: 'REASONING', label: 'Reasoning' },
-                            ]}
-                        />
-                        <CustomSelect
-                            value={patternFilter}
-                            onChange={(val) => { setPatternFilter(val); updatePage(1); }}
-                            options={[
-                                { value: 'all', label: 'All Topics' },
-                                ...availableFilters.patterns.map((p: string) => ({
-                                    value: p,
-                                    label: formatTopicName(p)
-                                }))
-                            ]}
-                        />
-                        <CustomSelect
-                            value={resultFilter}
-                            onChange={(val) => { setResultFilter(val); updatePage(1); }}
-                            options={[
-                                { value: 'all', label: 'All Results' },
-                                { value: 'correct', label: 'Correct Only' },
-                                { value: 'wrong', label: 'Incorrect Only' },
-                            ]}
-                        />
-                        <CustomSelect
-                            value={difficultyFilter}
-                            onChange={(val) => { setDifficultyFilter(val); updatePage(1); }}
-                            options={[
-                                { value: 'all', label: 'All Difficulties' },
-                                { value: 'EASY', label: 'Easy' },
-                                { value: 'MEDIUM', label: 'Medium' },
-                                { value: 'HARD', label: 'Hard' },
-                            ]}
-                        />
-                    </div>
-
-                    {/* Elevated Cards List */}
-                    <div className="space-y-4">
-                        {pageLoading ? (
-                            <div className="p-16 text-center">
-                                <div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-500 border-t-transparent mx-auto"></div>
+    const pending = loaded !== query;
+    return <><Header activePage="submissions" /><main className="mx-auto max-w-6xl px-4 py-8 sm:px-7">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">Attempt history</h1>
+            <Link href="/bookmarks?view=mistakes" className={control}>Review mistakes</Link>
+        </header>
+        <section aria-label="Attempt filters" className="mb-4 flex flex-wrap gap-2">
+            <select aria-label="Subject" value={subject} className={control} onChange={event => { setSubject(event.target.value); setPage(1); }}>
+                <option value="">All subjects</option><option value="QUANT">Quant</option><option value="REASONING">Reasoning</option>
+            </select>
+            <select aria-label="Topic" value={pattern} className={control} onChange={event => { setPattern(event.target.value); setPage(1); }}>
+                <option value="">All topics</option>{topics.map(topic => <option key={topic} value={topic}>{getTopicName(topic)}</option>)}
+            </select>
+            <select aria-label="Difficulty" value={difficulty} className={control} onChange={event => { setDifficulty(event.target.value); setPage(1); }}>
+                <option value="">All difficulties</option><option value="EASY">Easy</option><option value="MEDIUM">Medium</option><option value="HARD">Hard</option>
+            </select>
+            <select aria-label="Result" value={status} className={control} onChange={event => { setStatus(event.target.value); setPage(1); }}>
+                <option value="">All results</option><option value="correct">Correct</option><option value="wrong">Incorrect</option><option value="skipped">Skipped</option>
+            </select>
+        </section>
+        <section aria-label="Attempts" aria-busy={pending} className="rounded-xl border border-border bg-card p-4">
+            {pending ? <p className="text-sm text-muted-foreground">Loading attempts…</p>
+                : error ? <p role="alert" className="text-sm text-rose-400">{error} <button type="button" onClick={() => setReload(value => value + 1)} className="underline">Retry</button></p>
+                : !history?.data.length ? <p className="text-sm text-muted-foreground">No attempts to show. <Link href="/problems" className="text-amber-400 hover:underline">Practice questions</Link></p>
+                : <ol className="divide-y divide-border">
+                    {history.data.map(attempt => {
+                        const status = attempt.optionSelected === 'SKIPPED' ? 'Skipped' : attempt.isCorrect ? 'Correct' : 'Incorrect';
+                        const title = <MathText>{attempt.questionTitle.replaceAll('[IMAGE]', ' [Diagram] ')}</MathText>;
+                        return <li key={attempt.id} className="grid gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_10rem_6rem] sm:items-center">
+                            <div className="min-w-0">
+                                <p className="mb-1 text-xs text-muted-foreground">{attempt.number && <span className="font-semibold text-amber-400">#{attempt.number} · </span>}{getTopicName(attempt.pattern)}</p>
+                                {attempt.slug ? <Link href={'/problems/' + attempt.slug + '?section=' + attempt.subject} className="line-clamp-2 text-sm hover:text-amber-400">{title}</Link>
+                                    : <p className="line-clamp-2 text-sm">{title}</p>}
                             </div>
-                        ) : attempts.length === 0 ? (
-                            <div className="py-20 px-8 text-center bg-[#141414] rounded-[24px]">
-                                <DocumentIcon className="text-[#938F99] w-16 h-16 mx-auto mb-4 opacity-50" />
-                                <h3 className="text-xl font-medium text-[#E6E1E5] mb-2">
-                                    No submissions found
-                                </h3>
-                                <p className="text-[#CAC4D0]">
-                                    Questions you solve will appear here.
-                                </p>
+                            <p className="text-sm"><span className={status === 'Correct' ? 'text-emerald-400' : status === 'Incorrect' ? 'text-rose-400' : 'text-muted-foreground'}>{status}</span>
+                                {attempt.assisted && <span className="ml-2 text-xs text-muted-foreground">Assisted</span>}
+                                {attempt.retry && <span className="ml-2 text-xs text-muted-foreground">Retry</span>}
+                            </p>
+                            <div className="text-xs text-muted-foreground">
+                                <time dateTime={attempt.createdAt}>{new Date(attempt.createdAt).toLocaleDateString()}</time>
+                                {attempt.timeMs > 0 && <span className="ml-2 sm:ml-0 sm:block">{formatTime(attempt.timeMs)}</span>}
                             </div>
-                        ) : (
-                            attempts.map((attempt: Attempt) => (
-                                <Link
-                                    key={attempt._id}
-                                    href={`/problems/${attempt.q_id._id}?section=${attempt.q_id.subject}`}
-                                    className="block group"
-                                >
-                                    <div className="bg-[#141414] hover:bg-[#1f1f1f] rounded-[24px] p-6 transition-all duration-200">
-                                        <div className="flex items-start justify-between gap-6">
-                                            <div className="flex-1 min-w-0">
-                                                {/* Meta Row */}
-                                                <div className="flex items-center gap-2 mb-4">
-                                                    <span className={`px-3 py-1.5 text-xs font-medium rounded-full flex items-center gap-1 border-transparent ${attempt.is_correct ? 'bg-[#143224] text-[#6DD58C]' : 'bg-[#4B191D] text-[#FFB4AB]'}`}>
-                                                        {attempt.is_correct ? <CheckCircleOutlinedIcon sx={{ fontSize: '1rem' }} /> : <CancelIcon sx={{ fontSize: '1rem' }} />}
-                                                        {attempt.is_correct ? 'Correct' : 'Incorrect'}
-                                                    </span>
-                                                    <span className={`px-3 py-1.5 text-xs font-medium rounded-full border-transparent ${attempt.q_id.difficulty === 'EASY' ? 'bg-[#143224] text-[#6DD58C]' :
-                                                        attempt.q_id.difficulty === 'MEDIUM' ? 'bg-[#594100] text-[#FFB951]' :
-                                                            'bg-[#4B191D] text-[#FFB4AB]'
-                                                        }`}>
-                                                        {attempt.q_id.difficulty.charAt(0) + attempt.q_id.difficulty.slice(1).toLowerCase()}
-                                                    </span>
-                                                    <span className="px-3 py-1.5 text-xs font-medium bg-[#2b2b2b] text-[#CAC4D0] rounded-full border-transparent">
-                                                        {attempt.q_id.subject.charAt(0) + attempt.q_id.subject.slice(1).toLowerCase()}
-                                                    </span>
-                                                </div>
-
-                                                {/* Title */}
-                                                <p className="text-[#E6E1E5] group-hover:text-indigo-400 transition-colors line-clamp-2 font-medium text-[18px] leading-relaxed mb-4">
-                                                    <MathText>{attempt.q_id.text}</MathText>
-                                                </p>
-                                                
-                                                {/* Bottom Metadata */}
-                                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#938F99] font-medium">
-                                                    <span className="bg-[#0a0a0a] border border-[#2b2b2b] px-3 py-1 rounded-full">
-                                                        {formatTopicName(attempt.q_id.pattern) || 'General'}
-                                                    </span>
-                                                    <span className="bg-[#0a0a0a] border border-[#2b2b2b] px-3 py-1 rounded-full">
-                                                        {formatDate(attempt.createdAt)}
-                                                    </span>
-                                                    <span className="bg-[#0a0a0a] border border-[#2b2b2b] px-3 py-1 rounded-full font-mono">
-                                                        {formatTime(attempt.time_ms)}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </Link>
-                                ))
-                            )}
-                        </div>
-
-                        {/* MD3 Pagination */}
-                        {attempts.length > 0 && pagination.totalPages > 1 && (
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 px-2">
-                                <p className="text-sm font-medium text-[#CAC4D0]">
-                                    Showing <span className="text-[#E6E1E5]">{(pagination.page - 1) * ITEMS_PER_PAGE + 1}</span> to <span className="text-[#E6E1E5]">{Math.min(pagination.page * ITEMS_PER_PAGE, pagination.total)}</span> of <span className="text-[#E6E1E5]">{pagination.total}</span> submissions
-                                </p>
-
-                                <div className="flex items-center gap-2 bg-[#141414] p-1 rounded-full">
-                                    <button
-                                        onClick={() => updatePage(pagination.page - 1)}
-                                        disabled={pagination.page === 1}
-                                        aria-label="Previous page"
-                                        className="p-2 text-[#CAC4D0] hover:text-indigo-400 hover:bg-[#1f1f1f] rounded-full disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
-                                    >
-                                        <ChevronLeftIcon sx={{ fontSize: '1.5rem' }} />
-                                    </button>
-
-                                    <div className="flex items-center gap-1">
-                                        {getPageNumbers().map((p, i) => (
-                                            p === '...' ? (
-                                                <span key={i} className="px-2 text-neutral-600 text-sm">...</span>
-                                            ) : (
-                                                <button
-                                                    key={i}
-                                                    onClick={() => updatePage(p as number)}
-                                                    className={`w-9 h-9 flex items-center justify-center rounded-full text-sm font-bold transition-all ${pagination.page === p
-                                                        ? accentColor === 'amber'
-                                                            ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20'
-                                                            : 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
-                                                        : 'text-neutral-400 hover:bg-[#1f1f1f] hover:text-neutral-200 border border-transparent'
-                                                        }`}
-                                                >
-                                                    {p}
-                                                </button>
-                                            )
-                                        ))}
-                                    </div>
-
-                                    <button
-                                        onClick={() => updatePage(pagination.page + 1)}
-                                        disabled={pagination.page === pagination.totalPages}
-                                        aria-label="Next page"
-                                        className="p-2 text-[#CAC4D0] hover:text-indigo-400 hover:bg-[#1f1f1f] rounded-full disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
-                                    >
-                                        <ChevronRightIcon sx={{ fontSize: '1.5rem' }} />
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                </div>
-            </main>
-        </div>
-    );
+                        </li>;
+                    })}
+                </ol>}
+        </section>
+        {!pending && !error && history && history.pagination.totalPages > 1 && <nav aria-label="Attempt pages" className="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <button className={control} disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button>
+            <span>Page {page} of {history.pagination.totalPages} · {history.pagination.total} attempts</span>
+            <button className={control} disabled={page >= history.pagination.totalPages} onClick={() => setPage(value => value + 1)}>Next</button>
+        </nav>}
+    </main></>;
 }

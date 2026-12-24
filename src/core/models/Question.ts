@@ -10,17 +10,34 @@ export interface IQuestion extends Document {
     }>;
     correct_option: string;             // "A"|"B"|"C"|"D"
     solution?: string;
+    hint?: string;
 
     subject: 'QUANT' | 'REASONING';
     pattern: string;                    // "percentage", "geometry_circles"
+    topic?: string;
+    subtopic?: string;
     difficulty: 'EASY' | 'MEDIUM' | 'HARD';
 
-    question_number: number;              // sequential number within pattern for navigation
+    question_number: number;              // globally assigned by the importer
 
     source: {
         exam: string;                     // "SSC CGL 2024"
         year: number;
         shift: string;                    // "Tier 1 - 09.09.2024 Shift 1"
+        file_name?: string;
+        question_id?: string;
+        question_number?: number;
+        pages?: number[];
+    };
+    import_key?: string;
+    import_source_key?: string;
+    archived_at?: Date | null;
+    verification?: {
+        status: 'verified';
+        method: 'source_answer_marker';
+        page: number;
+        marker: string;
+        marker_color: 'green';
     };
 
     stats: {                            // updated periodically via aggregation
@@ -37,17 +54,18 @@ export interface IQuestion extends Document {
 
 const QuestionSchema: Schema = new Schema(
     {
-        text: { type: String, required: true },
+        text: { type: String, default: '', required(this: IQuestion) { return !this.image; } },
         image: { type: String },
         options: [
             {
                 id: { type: String, required: true }, // "A","B","C","D"
-                text: { type: String, required: true },
+                text: { type: String, default: '', required(this: { image?: string }) { return !this.image; } },
                 image: { type: String },
             },
         ],
         correct_option: { type: String, required: true },
         solution: { type: String },
+        hint: { type: String },
 
         subject: {
             type: String,
@@ -55,6 +73,8 @@ const QuestionSchema: Schema = new Schema(
             required: true
         },
         pattern: { type: String, required: true, index: true },
+        topic: { type: String },
+        subtopic: { type: String },
         difficulty: {
             type: String,
             enum: ['EASY', 'MEDIUM', 'HARD'],
@@ -67,6 +87,23 @@ const QuestionSchema: Schema = new Schema(
             exam: { type: String, required: true },
             year: { type: Number, required: true },
             shift: { type: String, required: true },
+            file_name: { type: String },
+            question_id: { type: String },
+            question_number: { type: Number },
+            pages: { type: [Number], default: undefined },
+        },
+        import_key: { type: String, unique: true, sparse: true },
+        import_source_key: { type: String, unique: true, sparse: true },
+        archived_at: { type: Date, index: true },
+        verification: {
+            type: new Schema({
+                status: String,
+                method: String,
+                page: Number,
+                marker: String,
+                marker_color: String,
+            }, { _id: false }),
+            default: undefined,
         },
 
         stats: {

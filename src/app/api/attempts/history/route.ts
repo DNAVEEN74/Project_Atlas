@@ -1,88 +1,63 @@
-import { NextRequest, NextResponse } from "next/server";
-import dbConnect from "@/core/db/connect";
-import Attempt from "@/core/models/Attempt";
-import { getCurrentUser } from "@/lib/auth";
+import { NextRequest, NextResponse } from 'next/server';
+import type { QueryFilter } from 'mongoose';
+import dbConnect from '@/core/db/connect';
+import Attempt, { type IAttempt } from '@/core/models/Attempt';
+import Question from '@/core/models/Question';
+import { getCurrentUser } from '@/lib/auth';
+import { ApiError, apiError } from '@/lib/api-error';
+import { parsePracticeFilters, questionNumber } from '@/lib/practice';
+import { duplicateQuestionNumbers, practiceQuestions, questionSlug } from '@/lib/practice-catalog';
 
-/**
- * GET /api/attempts/history - Get user's attempts
- */
 export async function GET(req: NextRequest) {
     try {
-        const authUser = await getCurrentUser();
-        if (!authUser) {
-            return NextResponse.json(
-                { error: "Authentication required" },
-                { status: 401 }
-            );
-        }
-
+        const user = await getCurrentUser();
+        if (!user) throw new ApiError(401, 'Sign in to see your attempt history');
         await dbConnect();
-
-        const { searchParams } = new URL(req.url);
-        const limit = parseInt(searchParams.get('limit') || '20');
-        const offset = parseInt(searchParams.get('offset') || '0');
-        const subject = searchParams.get('subject');
-        const pattern = searchParams.get('pattern');
-        const difficulty = searchParams.get('difficulty');
-        const status = searchParams.get('status'); // correct, wrong
-
-        // Build Query
-        const query: any = { user_id: authUser.userId };
-
-        if (subject && subject !== 'all') {
-            query.subject = subject;
-        }
-
-        if (pattern && pattern !== 'all') {
-            query.pattern = pattern;
-        }
-
-        if (difficulty && difficulty !== 'all') {
-            query.difficulty = difficulty;
-        }
-
-        if (status) {
-            if (status === 'correct') {
-                query.is_correct = true;
-            } else if (status === 'wrong') {
-                query.is_correct = false;
-            }
-        }
-
+        const params = req.nextUrl.searchParams;
+        const limit = Math.min(questionNumber(params.get('limit')) || 20, 50);
+        const offset = Math.min(questionNumber(params.get('offset')) || 0, 1_000_000);
+        const subject = params.get('subject');
+        const status = params.get('status');
+        const filters = parsePracticeFilters(params);
+        const query: QueryFilter<IAttempt> = { user_id: user.userId };
+        if (subject === 'QUANT' || subject === 'REASONING') query.subject = subject;
+        if (filters.topics.length) query.pattern = { $in: filters.topics };
+        if (filters.difficulty) query.difficulty = filters.difficulty;
+        if (status === 'correct' || status === 'wrong') {
+            query.selected_option = { $ne: 'SKIPPED' };
+            query.is_correct = status === 'correct';
+        } else if (status === 'skipped') query.selected_option = 'SKIPPED';
         const [attempts, total] = await Promise.all([
-            Attempt.find(query)
-                .sort({ created_at: -1 })
-                .skip(offset)
-                .limit(limit)
-                .populate('question_id', 'text difficulty source subject pattern')
-                .lean(),
-            Attempt.countDocuments(query)
+            Attempt.find(query).sort({ created_at: -1, _id: -1 }).skip(offset).limit(limit).lean(),
+            Attempt.countDocuments(query),
         ]);
+        const questions = await Question.find({
+            ...practiceQuestions, _id: { $in: attempts.map(attempt => attempt.question_id) },
+        }).select('text question_number').lean();
+        const originals = new Map(questions.map(question => [String(question._id), question]));
+        const duplicates = await duplicateQuestionNumbers(questions.map(question => question.question_number));
 
         return NextResponse.json({
-            data: attempts.map((a: any) => ({
-                id: a._id,
-                questionId: a.question_id?._id,
-                questionTitle: a.question_id?.text || 'Unknown Question',
-                difficulty: a.difficulty,
-                isCorrect: a.is_correct,
-                optionSelected: a.selected_option,
-                timeMs: a.time_ms,
-                createdAt: a.created_at,
-                subject: a.subject,
-                pattern: a.pattern
-            })),
-            pagination: {
-                total,
-                page: Math.floor(offset / limit) + 1,
-                totalPages: Math.ceil(total / limit)
-            }
+            data: attempts.map(attempt => {
+                const question = originals.get(String(attempt.question_id));
+                return {
+                    id: attempt._id,
+                    questionId: question?._id,
+                    slug: question ? questionSlug(question, duplicates) : null,
+                    number: questionNumber(question?.question_number),
+                    questionTitle: question ? question.text || 'Diagram question' : 'Question unavailable',
+                    difficulty: attempt.difficulty,
+                    isCorrect: attempt.is_correct,
+                    assisted: Boolean(attempt.is_assisted),
+                    retry: Boolean(attempt.is_retry),
+                    optionSelected: attempt.selected_option,
+                    timeMs: attempt.time_ms,
+                    createdAt: attempt.created_at,
+                    subject: attempt.subject,
+                    pattern: attempt.pattern,
+                };
+            }),
+            pagination: { total, page: Math.floor(offset / limit) + 1, totalPages: Math.ceil(total / limit) },
         });
-    } catch (error) {
-        console.error("Get attempts history error:", error);
-        return NextResponse.json(
-            { error: "Failed to get attempts" },
-            { status: 500 }
-        );
-    }
+    } catch (error) { return apiError(error); }
 }

@@ -55,7 +55,7 @@ export function ReportModal({ isOpen, onClose, questionId, questionDisplayId, qu
 
     const reportReasons = [
         { value: 'Content Error', label: 'Content Error (Typo, Wrong Value)' },
-        { value: 'Wrong Answer', label: 'Wrong Answer / Solution' },
+        { value: 'Wrong Answer', label: 'Wrong answer marked or solution error' },
         { value: 'Image Missing', label: 'Image Missing / Unclear' },
         { value: 'Formatting Issue', label: 'Formatting Issue' },
         { value: 'Other', label: 'Other' }
@@ -64,7 +64,7 @@ export function ReportModal({ isOpen, onClose, questionId, questionDisplayId, qu
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
-            <div className="relative w-full max-w-lg bg-[#1a1a1a] border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div role="dialog" aria-modal="true" aria-labelledby="report-title" className="relative max-h-[90dvh] w-full max-w-lg bg-[#1a1a1a] border border-neutral-800 rounded-2xl shadow-2xl overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
 
                 {/* Header */}
                 <div className="px-6 py-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-900/50">
@@ -72,10 +72,11 @@ export function ReportModal({ isOpen, onClose, questionId, questionDisplayId, qu
                         <div className="w-8 h-8 rounded-full bg-rose-500/10 flex items-center justify-center">
                             <WarningIcon sx={{ fontSize: '1.2rem' }} className="text-rose-500" />
                         </div>
-                        <h3 className="text-lg font-bold text-white">Report Issue</h3>
+                        <h3 id="report-title" className="text-lg font-bold text-white">Report Issue</h3>
                     </div>
                     <button
                         onClick={onClose}
+                        aria-label="Close report"
                         className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-xl transition-colors"
                     >
                         <CloseIcon sx={{ fontSize: '1.2rem' }} />
@@ -88,9 +89,8 @@ export function ReportModal({ isOpen, onClose, questionId, questionDisplayId, qu
                     <div className="p-4 bg-neutral-900/50 rounded-xl border border-neutral-800">
                         <div className="flex justify-between items-start mb-1">
                             <p className="text-xs text-neutral-500 uppercase font-semibold">Question</p>
-                            <p className="text-[10px] text-neutral-600 font-mono" title="Internal ID">{questionId.slice(-6)}</p>
                         </div>
-                        <p className="text-neutral-300 font-mono text-sm font-bold">{questionDisplayId ? `Question #${questionDisplayId}` : questionId}</p>
+                        {questionDisplayId && <p className="text-neutral-300 font-mono text-sm font-bold">Question #{questionDisplayId}</p>}
                         {questionTitle && (
                             <p className="text-neutral-400 text-sm mt-1 line-clamp-2">{questionTitle}</p>
                         )}
@@ -107,8 +107,10 @@ export function ReportModal({ isOpen, onClose, questionId, questionDisplayId, qu
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-neutral-300">Description (Optional)</label>
+                        <label htmlFor="report-description" className="text-sm font-medium text-neutral-300">Description (optional)</label>
                         <textarea
+                            id="report-description"
+                            maxLength={2000}
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Please provide more details about the issue..."
