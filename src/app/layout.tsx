@@ -1,20 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import "@fontsource-variable/inter/latin.css";
+import "@fontsource-variable/jetbrains-mono/latin.css";
 import "./globals.css";
 import { Providers } from "./_providers/providers";
 import { CookieConsent } from '@/components/ui/CookieConsent';
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  display: 'swap',
-});
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://prepleague.in';
 
@@ -112,7 +101,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"

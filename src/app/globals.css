@@ -14,6 +14,8 @@
   }
 
   :root {
+    --font-inter: 'Inter Variable';
+    --font-jetbrains-mono: 'JetBrains Mono Variable';
     /* ========== COLOR PALETTE ========== */
     /* Background Colors - Neutral Dark Theme (User Requested) */
     --bg-primary: 240 3% 6%;
