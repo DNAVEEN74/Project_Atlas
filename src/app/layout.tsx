@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter/latin.css";
-import "@fontsource-variable/jetbrains-mono/latin.css";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Providers } from "./_providers/providers";
 import { CookieConsent } from '@/components/ui/CookieConsent';
