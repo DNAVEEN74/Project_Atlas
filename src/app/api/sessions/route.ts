@@ -256,6 +256,12 @@ export async function GET(req: NextRequest) {
             if (session.status === 'IN_PROGRESS' && sessionExpired(session)) {
                 const ended = await finishSession(authUser.userId, session._id.toString(), 'timeout');
                 if (status !== 'IN_PROGRESS') result.push({ ...session, ...ended });
+            } else if (session.type === 'SPRINT' && session.status === 'IN_PROGRESS') {
+                result.push({
+                    _id: session._id, type: session.type, status: session.status, config: session.config,
+                    current_index: session.current_index, started_at: session.started_at,
+                    answered_count: session.question_status.filter(row => row.status === 'ANSWERED' || row.status === 'CORRECT' || row.status === 'INCORRECT').length,
+                });
             } else result.push(session);
         }
 

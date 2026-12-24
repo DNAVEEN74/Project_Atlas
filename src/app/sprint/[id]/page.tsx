@@ -10,6 +10,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { finishSession } from '@/lib/session-service';
 import { sessionExpired } from '@/lib/session-rules';
 import SprintClient from './SprintClient';
+import SprintPlayer from './SprintPlayer';
+import { loadSprintPlayer } from '@/lib/sprint-player';
 
 interface PageProps {
     params: Promise<{ id: string }>;
@@ -36,7 +38,7 @@ export default async function SprintSessionPage({ params }: PageProps) {
         redirect('/sprint'); // Session not found
     }
 
-    if (session.status === 'IN_PROGRESS' && (sessionExpired(session) || session.current_index >= session.question_ids.length)) {
+    if (session.status === 'IN_PROGRESS' && (sessionExpired(session) || (session.type === 'QUICK_PRACTICE' && session.current_index >= session.question_ids.length))) {
         await finishSession(user.userId, sessionId, sessionExpired(session) ? 'timeout' : 'complete');
         redirect(`/sprint/${sessionId}/summary`);
     }
@@ -44,6 +46,8 @@ export default async function SprintSessionPage({ params }: PageProps) {
     if (session.status === 'COMPLETED' || session.status === 'ABANDONED') {
         redirect(`/sprint/${sessionId}/summary`);
     }
+
+    if (session.type === 'SPRINT') return <SprintPlayer initial={await loadSprintPlayer(session)} />;
 
     // Fetch Questions
     // We need to fetch all questions for this session to pass to client

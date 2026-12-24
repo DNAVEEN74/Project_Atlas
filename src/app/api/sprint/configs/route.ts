@@ -1,195 +1,83 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import dbConnect from '@/core/db/connect';
 import User from '@/core/models/User';
 import { getCurrentUser } from '@/lib/auth';
+import { apiError, ApiError } from '@/lib/api-error';
+import { parseSprintConfig } from '@/lib/sprint-pool';
 
-// GET /api/sprint/configs - Fetch user's saved configurations
-export async function GET(req: NextRequest) {
+async function getUserId() {
+    const user = await getCurrentUser();
+    if (!user) throw new ApiError(401, 'Authentication required');
+    await dbConnect();
+    return user.userId;
+}
+
+export async function GET(req: Request) {
     try {
-        await dbConnect();
-
-        const user = await getCurrentUser();
-        if (!user) {
-            return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-        }
-
-        const { searchParams } = new URL(req.url);
-        const subject = searchParams.get('subject');
-
-        const userDoc = await User.findById(user.userId).select('sprint_configs').lean();
-
-        if (!userDoc) {
-            return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
-        }
-
-        let configs = userDoc.sprint_configs || [];
-
-        // Filter by subject if provided
-        if (subject) {
-            configs = configs.filter((c: any) => c.subject === subject);
-        }
-
-        // Sort by last_used (most recent first), then by created_at
-        configs = configs.sort((a: any, b: any) => {
-            if (a.last_used && b.last_used) {
-                return new Date(b.last_used).getTime() - new Date(a.last_used).getTime();
-            }
-            if (a.last_used) return -1;
-            if (b.last_used) return 1;
-            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-        });
-
+        const id = await getUserId();
+        const subject = new URL(req.url).searchParams.get('subject');
+        const user = await User.findById(id).select('sprint_configs').lean();
+        if (!user) throw new ApiError(404, 'User not found');
+        const configs = (user.sprint_configs ?? []).filter(config => !subject || config.subject === subject)
+            .sort((a, b) => new Date(b.last_used ?? b.created_at).getTime() - new Date(a.last_used ?? a.created_at).getTime());
         return NextResponse.json({ success: true, configs });
     } catch (error) {
-        console.error('Error fetching sprint configs:', error);
-        return NextResponse.json({ success: false, error: 'Server Error' }, { status: 500 });
+        return apiError(error);
     }
 }
 
-// POST /api/sprint/configs - Save a new configuration
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
     try {
-        await dbConnect();
-
-        const user = await getCurrentUser();
-        if (!user) {
-            return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+        const id = await getUserId();
+        const body = await req.json().catch(() => null);
+        if (typeof body?.name !== 'string' || !body.name.trim() || body.name.trim().length > 60) {
+            throw new ApiError(400, 'Enter a preset name up to 60 characters');
         }
-
-        const body = await req.json();
-        const { name, subject, topics, difficulty, question_count } = body;
-
-        // Validation
-        if (!name || !subject || !topics || !difficulty || !question_count) {
-            return NextResponse.json({
-                success: false,
-                error: 'Missing required fields: name, subject, topics, difficulty, question_count'
-            }, { status: 400 });
-        }
-
-        if (question_count < 5 || question_count > 20) {
-            return NextResponse.json({
-                success: false,
-                error: 'Question count must be between 5 and 20'
-            }, { status: 400 });
-        }
-
-        const userDoc = await User.findById(user.userId);
-        if (!userDoc) {
-            return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
-        }
-
-        // Check if name already exists (globally or per subject? Let's keep names unique globally to avoid confusion, or per subject.
-        // User requested separation. Let's allowing same name in different subjects is fine, but maybe confusing.
-        // Let's enforce unique name per subject for now.
-        const existingConfig = userDoc.sprint_configs.find((c: any) => c.name === name && c.subject === subject);
-        if (existingConfig) {
-            return NextResponse.json({
-                success: false,
-                error: `A configuration with this name already exists for ${subject}`
-            }, { status: 409 });
-        }
-
-        // Check max limit (5 configs PER SUBJECT)
-        const subjectConfigs = userDoc.sprint_configs.filter((c: any) => c.subject === subject);
-        if (subjectConfigs.length >= 5) {
-            return NextResponse.json({
-                success: false,
-                error: `Maximum 5 configurations allowed for ${subject}. Please delete one before adding a new one.`
-            }, { status: 400 });
-        }
-
-        // Add new configuration
-        const newConfig = {
-            name,
-            subject,
-            topics,
-            difficulty,
-            question_count,
-            created_at: new Date()
+        const input = parseSprintConfig({ ...body, questionCount: body.question_count, timeLimitSeconds: body.duration_seconds });
+        const config = {
+            name: body.name.trim(), subject: input.subject, topics: input.topics, years: input.years,
+            difficulty: input.difficulty, difficulties: input.difficulties, question_count: input.questionCount,
+            duration_seconds: input.timeLimitSeconds, penalty: input.penalty, created_at: new Date(),
         };
-
-        userDoc.sprint_configs.push(newConfig);
-        await userDoc.save();
-
-        return NextResponse.json({ success: true, config: newConfig });
+        const update = await User.updateOne({
+            _id: id, 'sprint_configs.4': { $exists: false },
+            sprint_configs: { $not: { $elemMatch: { name: config.name, subject: config.subject } } },
+        }, { $push: { sprint_configs: config } });
+        if (!update.modifiedCount) throw new ApiError(409, 'A preset with this name already exists for the subject, or you have reached the five-preset limit');
+        return NextResponse.json({ success: true, config });
     } catch (error) {
-        console.error('Error saving sprint config:', error);
-        return NextResponse.json({ success: false, error: 'Server Error' }, { status: 500 });
+        return apiError(error);
     }
 }
 
-// DELETE /api/sprint/configs?name=<name> - Delete a configuration
-export async function DELETE(req: NextRequest) {
+export async function DELETE(req: Request) {
     try {
-        await dbConnect();
-
-        const user = await getCurrentUser();
-        if (!user) {
-            return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-        }
-
-        const { searchParams } = new URL(req.url);
-        const name = searchParams.get('name');
-
-        if (!name) {
-            return NextResponse.json({ success: false, error: 'Configuration name is required' }, { status: 400 });
-        }
-
-        const userDoc = await User.findById(user.userId);
-        if (!userDoc) {
-            return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
-        }
-
-        const initialLength = userDoc.sprint_configs.length;
-        userDoc.sprint_configs = userDoc.sprint_configs.filter((c: any) => c.name !== name);
-
-        if (userDoc.sprint_configs.length === initialLength) {
-            return NextResponse.json({ success: false, error: 'Configuration not found' }, { status: 404 });
-        }
-
-        await userDoc.save();
-
-        return NextResponse.json({ success: true, message: 'Configuration deleted successfully' });
+        const id = await getUserId();
+        const params = new URL(req.url).searchParams;
+        const name = params.get('name');
+        const subject = params.get('subject');
+        if (!name) throw new ApiError(400, 'Configuration name is required');
+        const update = await User.updateOne({ _id: id }, {
+            $pull: { sprint_configs: { name, ...(subject ? { subject } : {}) } },
+        });
+        if (!update.modifiedCount) throw new ApiError(404, 'Configuration not found');
+        return NextResponse.json({ success: true });
     } catch (error) {
-        console.error('Error deleting sprint config:', error);
-        return NextResponse.json({ success: false, error: 'Server Error' }, { status: 500 });
+        return apiError(error);
     }
 }
 
-// PATCH /api/sprint/configs - Update last_used timestamp
-export async function PATCH(req: NextRequest) {
+export async function PATCH(req: Request) {
     try {
-        await dbConnect();
-
-        const user = await getCurrentUser();
-        if (!user) {
-            return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-        }
-
-        const body = await req.json();
-        const { name } = body;
-
-        if (!name) {
-            return NextResponse.json({ success: false, error: 'Configuration name is required' }, { status: 400 });
-        }
-
-        const userDoc = await User.findById(user.userId);
-        if (!userDoc) {
-            return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
-        }
-
-        const config = userDoc.sprint_configs.find((c: any) => c.name === name);
-        if (!config) {
-            return NextResponse.json({ success: false, error: 'Configuration not found' }, { status: 404 });
-        }
-
-        config.last_used = new Date();
-        await userDoc.save();
-
-        return NextResponse.json({ success: true, message: 'Configuration updated successfully' });
+        const id = await getUserId();
+        const body = await req.json().catch(() => null);
+        if (typeof body?.name !== 'string' || !body.name) throw new ApiError(400, 'Configuration name is required');
+        const updated = await User.updateOne({ _id: id, sprint_configs: { $elemMatch: {
+            name: body.name, ...(['QUANT', 'REASONING'].includes(body.subject) ? { subject: body.subject } : {}),
+        } } }, { $set: { 'sprint_configs.$.last_used': new Date() } });
+        if (!updated.matchedCount) throw new ApiError(404, 'Configuration not found');
+        return NextResponse.json({ success: true });
     } catch (error) {
-        console.error('Error updating sprint config:', error);
-        return NextResponse.json({ success: false, error: 'Server Error' }, { status: 500 });
+        return apiError(error);
     }
 }

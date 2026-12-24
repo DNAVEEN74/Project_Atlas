@@ -3,6 +3,7 @@ import mongoose, { Schema, Document, Model } from 'mongoose';
 export interface ISession extends Document {
     user_id: mongoose.Types.ObjectId;
     type: 'SPRINT' | 'QUICK_PRACTICE';
+    retry_of?: mongoose.Types.ObjectId;
 
     config: {
         subject: 'QUANT' | 'REASONING';
@@ -10,6 +11,9 @@ export interface ISession extends Document {
         difficulty: 'EASY' | 'MEDIUM' | 'HARD' | 'MIXED';
         question_count: number;
         time_limit_ms: number;
+        years?: number[];
+        difficulties?: ('EASY' | 'MEDIUM' | 'HARD')[];
+        penalty?: number;
     };
 
     // Questions & Attempts
@@ -19,7 +23,9 @@ export interface ISession extends Document {
     // ✅ NEW: Per-Question Status Tracking
     question_status: {
         question_id: mongoose.Types.ObjectId;
-        status: 'NOT_ATTEMPTED' | 'CORRECT' | 'INCORRECT' | 'SKIPPED';
+        status: 'NOT_ATTEMPTED' | 'ANSWERED' | 'CORRECT' | 'INCORRECT' | 'SKIPPED';
+        selected_option?: string;
+        flagged?: boolean;
         attempt_id?: mongoose.Types.ObjectId;
         time_ms: number;
         order: number;
@@ -36,6 +42,8 @@ export interface ISession extends Document {
         accuracy: number;
         avg_time_ms: number;
         total_time_ms: number;
+        avg_correct_ms?: number;
+        avg_incorrect_ms?: number;
     };
 
     topic_performance: {
@@ -44,6 +52,7 @@ export interface ISession extends Document {
         correct: number;
         incorrect: number;  // Added incorrect
         skipped: number;    // Added skipped
+        not_attempted?: number;
         accuracy: number;
         avg_time_ms: number;
     }[];
@@ -51,6 +60,7 @@ export interface ISession extends Document {
     status: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
     current_index: number;
     started_at: Date;
+    question_entered_at?: Date;
     completed_at?: Date;
     expired: boolean;   // Added
 
@@ -65,6 +75,7 @@ export interface ISession extends Document {
 const SessionSchema: Schema = new Schema(
     {
         user_id: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        retry_of: { type: Schema.Types.ObjectId, ref: 'Session' },
         type: {
             type: String,
             enum: ['SPRINT', 'QUICK_PRACTICE'],
@@ -85,6 +96,9 @@ const SessionSchema: Schema = new Schema(
             },
             question_count: { type: Number, required: true },
             time_limit_ms: { type: Number, required: true },
+            years: [Number],
+            difficulties: [String],
+            penalty: { type: Number, default: 0 },
         },
 
         question_ids: [{ type: Schema.Types.ObjectId, ref: 'Question' }],
@@ -94,10 +108,12 @@ const SessionSchema: Schema = new Schema(
             question_id: { type: Schema.Types.ObjectId, required: true },
             status: {
                 type: String,
-                enum: ['NOT_ATTEMPTED', 'CORRECT', 'INCORRECT', 'SKIPPED'],
+                enum: ['NOT_ATTEMPTED', 'ANSWERED', 'CORRECT', 'INCORRECT', 'SKIPPED'],
                 required: true
             },
             attempt_id: { type: Schema.Types.ObjectId },
+            selected_option: String,
+            flagged: { type: Boolean, default: false },
             time_ms: { type: Number, default: 0 },
             order: { type: Number, required: true }
         }],
@@ -111,7 +127,9 @@ const SessionSchema: Schema = new Schema(
             not_attempted: { type: Number, default: 0 },
             accuracy: { type: Number, default: 0 },
             avg_time_ms: { type: Number, default: 0 },
-            total_time_ms: { type: Number, default: 0 }
+            total_time_ms: { type: Number, default: 0 },
+            avg_correct_ms: Number,
+            avg_incorrect_ms: Number,
         },
 
         // Legacy fields for backward compatibility (optional, or remove if fully migrating)
@@ -125,6 +143,7 @@ const SessionSchema: Schema = new Schema(
                 correct: { type: Number, required: true },
                 incorrect: { type: Number, required: true },
                 skipped: { type: Number, default: 0 },
+                not_attempted: Number,
                 accuracy: { type: Number, required: true },
                 avg_time_ms: { type: Number, required: true }
             }],
@@ -138,6 +157,7 @@ const SessionSchema: Schema = new Schema(
         },
         current_index: { type: Number, default: 0 },
         started_at: { type: Date, default: Date.now },
+        question_entered_at: Date,
         completed_at: { type: Date },
         expired: { type: Boolean, default: false },
     },
