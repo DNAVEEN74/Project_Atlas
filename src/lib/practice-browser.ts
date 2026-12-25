@@ -23,4 +23,3 @@ export async function practiceFetch<T>(url: string, init?: RequestInit): Promise
     if (!response.ok) throw new Error(data.error || 'Unable to complete the request. Please try again.');
     return data;
 }
-
