@@ -92,6 +92,88 @@ test('practice and sprint transactions against an isolated replica set', async t
         assert.equal(draft.needs_review, true);
         assert.equal(draft.question_number, 4);
     });
+    await t.test('legacy preview is opt-in, development-only and preserves catalog search scope', async () => {
+        const scenarios = {
+            reviewed: { needs_review: false, archived_at: null, import_key: 'fixture-reviewed' },
+            legacy: {},
+            imageReview: { needs_image_review: true },
+            archived: { needs_review: false, archived_at: new Date() },
+            archivedLegacy: { archived_at: new Date() },
+            imported: { import_key: 'fixture-imported' },
+            draft: { is_live: false },
+            otherExam: { source: { exam: 'Other exam', year: 2024, shift: 'fixture' } },
+        };
+        const fixtures = await Question.create(Object.entries(scenarios).map(([name, fields]) => ({
+            text: 'Visibility fixture ' + name,
+            subject: 'QUANT', pattern: 'numbers', difficulty: 'EASY',
+            options: [{ id: 'A', text: 'Fixture option' }], correct_option: 'A',
+            source: { exam: 'SSC CGL', year: 2024, shift: 'fixture' },
+            is_live: true, needs_review: true, needs_image_review: false,
+            ...fields,
+        })));
+
+        const savedEnvironment = {
+            NODE_ENV: process.env.NODE_ENV,
+            PREPLEAGUE_PREVIEW_LEGACY_LIVE: process.env.PREPLEAGUE_PREVIEW_LEGACY_LIVE,
+        };
+        const setEnvironment = (key, value) => {
+            if (value === undefined) delete process.env[key];
+            else process.env[key] = value;
+        };
+        const reviewSession = await Session.create({
+            user_id: user.id, type: 'SPRINT', status: 'COMPLETED',
+            config: { subject: 'QUANT', difficulty: 'EASY', question_count: fixtures.length, time_limit_ms: 120000, penalty: 0.5 },
+            question_ids: fixtures.map(row => row.id), started_at: new Date(),
+        });
+        try {
+            for (const [environment, flag, preview] of [
+                ['development', undefined, false],
+                ['development', 'false', false],
+                ['production', 'true', false],
+                ['test', 'true', false],
+                ['development', 'true', true],
+            ]) {
+                setEnvironment('NODE_ENV', environment);
+                setEnvironment('PREPLEAGUE_PREVIEW_LEGACY_LIVE', flag);
+                const fresh = require('./load-ts.cjs')({
+                    '@/lib/auth': {
+                        getCurrentUser: async () => ({ userId: user.id }),
+                        requireContentReviewer: async () => ({ user: { userId: user.id }, error: null }),
+                    },
+                });
+                const { catalogFilter, findPracticeQuestion } = fresh('src/lib/practice-catalog.ts');
+                const { sprintPool } = fresh('src/lib/sprint-pool.ts');
+                const expected = (preview ? [fixtures[0].id, fixtures[1].id] : [fixtures[0].id]).sort();
+                const filter = await catalogFilter(new URLSearchParams('query=Visibility%20fixture'));
+                const catalog = await Question.find(filter).select('_id');
+                assert.deepEqual(catalog.map(row => row.id).sort(), expected);
+                const sprint = await Question.find({ ...sprintPool('QUANT'), text: /^Visibility fixture/ }).select('_id');
+                assert.deepEqual(sprint.map(row => row.id).sort(), expected);
+                assert.equal(Boolean(await findPracticeQuestion(fixtures[1].id)), preview);
+
+                if (environment === 'production' || preview) {
+                    const { GET: reviewSprint } = fresh('src/app/api/sprint/[id]/review/route.ts');
+                    const response = await reviewSprint(new Request('http://localhost/'), { params: Promise.resolve({ id: reviewSession.id }) });
+                    assert.equal(response.status, 200);
+                    const { review } = await response.json();
+                    assert.deepEqual(review.questions.filter(row => row.solution_token).map(row => row.question_id).sort(), expected);
+                }
+                if (preview) {
+                    const { GET: listQuestions } = fresh('src/app/api/admin/questions/route.ts');
+                    const { GET: adminStats } = fresh('src/app/api/admin/stats/route.ts');
+                    const response = await listQuestions({ nextUrl: new URL('http://localhost/?state=published') });
+                    assert.equal(response.status, 200);
+                    const { questions } = await response.json();
+                    assert.deepEqual(questions.map(row => row._id).sort(), [first.id, second.id, fixtures[0].id].sort());
+                    assert.equal((await (await adminStats()).json()).verified, 3);
+                }
+            }
+        } finally {
+            for (const [key, value] of Object.entries(savedEnvironment)) setEnvironment(key, value);
+            await Session.deleteOne({ _id: reviewSession._id });
+            await Question.deleteMany({ _id: { $in: fixtures.map(row => row._id) } });
+        }
+    });
     await t.test('notes, export and transactional deletion stay scoped to the current account', async () => {
         const { POST } = services('src/app/api/study/route.ts');
         const { accountExport, deleteAccount } = services('src/lib/account.ts');

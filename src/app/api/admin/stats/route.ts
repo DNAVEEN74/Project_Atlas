@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/core/db/connect';
 import Question from '@/core/models/Question';
 import { requireContentReviewer } from '@/lib/auth';
-import { publishedQuestions } from '@/lib/published';
+import { reviewedQuestions } from '@/lib/published';
 
 export async function GET() {
     try {
@@ -13,7 +13,7 @@ export async function GET() {
 
         const [total, live, needsReview, needsImageReview] = await Promise.all([
             Question.countDocuments({}),
-            Question.countDocuments(publishedQuestions),
+            Question.countDocuments(reviewedQuestions),
             Question.countDocuments({ needs_review: true, archived_at: null }),
             Question.countDocuments({ needs_image_review: true, archived_at: null }),
         ]);

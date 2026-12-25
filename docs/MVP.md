@@ -27,6 +27,8 @@ This document supersedes the older launch scope in COMPLETION_NOTES.md. Use Node
 
 ### Review the content before import
 
+For local development only, set `PREPLEAGUE_PREVIEW_LEGACY_LIVE=true` in `.env.local` to see existing live questions that still carry the older review flag. This requires an explicit clear image-review flag and no import key or archive field. It leaves the records pending review. Remove the setting to check the published catalog. Production ignores this switch.
+
 1. Open [the offline viewer](../Jsons/review-assets/review.html) locally. Choose yearly files from [the verified folder](../Jsons/questions/verified/). The [manifest](../Jsons/questions/verified/manifest.json) contains counts and checksums.
 2. Review prompts, diagrams, options and source markers. The six arrays contain 4,174 candidates matched to PDF answer markers across 147 papers scanned. This establishes what the key says. It does not establish that every keyed solution is mathematically correct. The separate quarantine holds 1,161 blocks and the duplicate report lists 304 exclusions. The legacy comparison found 65 mismatching keys, 72 option sets to review and 746 unresolved matches. Keep the old JSON separate.
 3. Review the estimated classifications. There are 430 unclassified candidates. Supply a pattern before approval. The other 3,744 have topic-based hints. A written hint takes priority. The source keys do not provide worked solutions. Editors can supply them in drafts. Signed-in users can request an explanation after revealing the answer, subject to DAILY_AI_QUESTION_LIMIT, which defaults to three replies daily.

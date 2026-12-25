@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { QueryFilter } from 'mongoose';
 import Question, { type IQuestion } from '@/core/models/Question';
 import { requireContentReviewer } from '@/lib/auth';
-import { publishedQuestions } from '@/lib/published';
+import { reviewedQuestions } from '@/lib/published';
 
 export async function GET(request: NextRequest) {
     try {
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
         const state = query.get('state') ?? 'draft';
         const filter: QueryFilter<IQuestion> = {};
         if (state === 'archived') filter.archived_at = { $ne: null };
-        else if (state === 'published') Object.assign(filter, publishedQuestions);
+        else if (state === 'published') Object.assign(filter, reviewedQuestions);
         else if (state === 'draft') {
             filter.archived_at = null;
             filter.$or = [{ is_live: { $ne: true } }, { needs_review: true }, { needs_image_review: true }];

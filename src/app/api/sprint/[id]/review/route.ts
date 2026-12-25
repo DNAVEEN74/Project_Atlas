@@ -7,7 +7,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { apiError, ApiError } from '@/lib/api-error';
 import { sprintScore } from '@/lib/session-rules';
 import { issuePracticeToken } from '@/lib/practice-token';
-import { sscCglExam } from '@/lib/published';
+import { practiceQuestions } from '@/lib/practice-catalog';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
@@ -19,11 +19,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         const session = await Session.findOne({ _id: id, user_id: user.userId }).lean();
         if (!session) throw new ApiError(404, 'Session not found');
         if (session.status === 'IN_PROGRESS') throw new ApiError(409, 'Finish the session before reviewing answers');
-        const [questions, attempts] = await Promise.all([
+        const [questions, attempts, solutionQuestionIds] = await Promise.all([
             Question.find({ _id: { $in: session.question_ids } })
-                .select('text image options correct_option solution difficulty subject pattern stats.avg_time_ms source is_live needs_review needs_image_review').lean(),
+                .select('text image options correct_option solution difficulty subject pattern stats.avg_time_ms source').lean(),
             Attempt.find({ session_id: id, user_id: user.userId }).select('question_id selected_option is_correct time_ms').lean(),
+            Question.distinct('_id', { ...practiceQuestions, _id: { $in: session.question_ids } }),
         ]);
+        const solutionQuestions = new Set(solutionQuestionIds.map(String));
         const questionsById = new Map(questions.map(question => [question._id.toString(), question]));
         const rowsById = new Map(session.question_status.map(row => [row.question_id.toString(), row]));
         const attemptsById = new Map(attempts.map(attempt => [attempt.question_id.toString(), attempt]));
@@ -44,7 +46,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
                 status, selected_option: selected, flagged: Boolean(row?.flagged),
                 time_ms: row?.time_ms ?? attempt?.time_ms ?? 0,
                 average_time_ms: question?.stats?.avg_time_ms,
-                solution_token: question?.is_live && !question.needs_review && !question.needs_image_review && sscCglExam.test(question.source?.exam ?? '')
+                solution_token: solutionQuestions.has(questionId.toString())
                     ? issuePracticeToken('solution', questionId.toString(), user.userId) : undefined,
             };
         });
