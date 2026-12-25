@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/core/db/connect";
 import Question from "@/core/models/Question";
+import { practiceQuestions } from '@/lib/practice-catalog';
 
 export async function GET() {
     try {
@@ -9,7 +10,7 @@ export async function GET() {
         // Aggregate to get counts per pattern (topic)
         // Only count live questions
         const stats = await Question.aggregate([
-            { $match: { is_live: true, pattern: { $ne: null } } },
+            { $match: { ...practiceQuestions, pattern: { $ne: null } } },
             { $group: { _id: "$pattern", count: { $sum: 1 } } }
         ]);
 

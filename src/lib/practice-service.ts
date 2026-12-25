@@ -53,14 +53,10 @@ export async function savePracticeAnswer(body: Record<string, unknown>, userId?:
         const user = await User.findById(userId).session(session);
         if (!user) throw new ApiError(401, 'Sign in again to save your progress');
         const isRetry = Boolean(await Attempt.exists({
-            user_id: userId, question_id: question._id, session_id: null,
+            user_id: userId, question_id: question._id,
             selected_option: { $ne: 'SKIPPED' },
         }).session(session));
         const countsAsCorrect = base.is_correct && !isRetry && !base.is_assisted;
-        const earlierCorrect = countsAsCorrect && await Attempt.exists({
-            user_id: userId, question_id: question._id, is_correct: true,
-            is_assisted: { $ne: true }, is_retry: { $ne: true },
-        }).session(session);
         const [attempt] = await Attempt.create([{
             ...base,
             is_retry: isRetry,
@@ -89,7 +85,7 @@ export async function savePracticeAnswer(body: Record<string, unknown>, userId?:
                 $addToSet: { correct_question_ids: question._id },
             }, { session });
             user.stats.total_correct = (user.stats.total_correct || 0) + 1;
-            if (!earlierCorrect) user.stats.total_solved = (user.stats.total_solved || 0) + 1;
+            user.stats.total_solved = (user.stats.total_solved || 0) + 1;
         }
         const lastDate = user.stats.last_active_date;
         if (!lastDate || lastDate <= today) {

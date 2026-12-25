@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dbConnect from '@/core/db/connect';
 import { getCurrentUser } from '@/lib/auth';
@@ -6,323 +6,93 @@ import User from '@/core/models/User';
 import DailyActivity from '@/core/models/DailyActivity';
 import Attempt from '@/core/models/Attempt';
 import Question from '@/core/models/Question';
-import Pattern from '@/core/models/Pattern';
 import Session from '@/core/models/Session';
+import { practiceQuestions } from '@/lib/practice-catalog';
+import { apiError, ApiError } from '@/lib/api-error';
+import { dashboardTopicName, normalizeSection, topicMetrics, utcDay, type CatalogTopic, type DashboardData, type Subject, type TopicMetricRow, type TrendDay } from '@/lib/dashboard-metrics';
 
-export async function GET(req: NextRequest) {
+const analyticsSums = {
+    total: { $sum: 1 },
+    correct: { $sum: { $cond: ['$is_correct', 1, 0] } },
+    timed: { $sum: { $cond: [{ $gt: ['$time_ms', 0] }, 1, 0] } },
+    time_ms: { $sum: { $max: ['$time_ms', 0] } },
+};
+const dayMs = 86_400_000;
+
+async function dailyProblem(today: string): Promise<DashboardData['problem']> {
+    const size = await Question.countDocuments(practiceQuestions);
+    if (!size) return null;
+    const day = Math.floor(Date.parse(today) / dayMs);
+    const row = await Question.findOne(practiceQuestions).sort({ _id: 1 }).skip(day % size)
+        .select('subject pattern topic difficulty').lean();
+    return row ? { id: row._id.toString(), subject: row.subject, topic: dashboardTopicName(row.pattern, row.topic), difficulty: row.difficulty } : null;
+}
+
+export async function GET(req: Request) {
     try {
-        const authUser = await getCurrentUser();
-        if (!authUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
+        const auth = await getCurrentUser();
+        if (!auth) throw new ApiError(401, 'Authentication required');
         await dbConnect();
-
-        const userId = authUser.userId;
-        const section = req.nextUrl.searchParams.get('section') || 'ALL';
-
-        const today = new Date().toISOString().split('T')[0];
-        const yearAgoDate = new Date();
-        yearAgoDate.setDate(yearAgoDate.getDate() - 365);
-        const yearAgo = yearAgoDate.toISOString().split('T')[0];
-
-        const userObjectId = new mongoose.Types.ObjectId(userId);
-
-        const attemptMatch: any = { user_id: userObjectId };
-        const sessionMatch: any = { user_id: userObjectId };
-
-        if (section === 'QUANT' || section === 'REASONING') {
-            attemptMatch.subject = section;
-            sessionMatch['config.subject'] = section;
-        }
-
-        const [
-            user,
-            todayActivity,
-            heatmap,
-            topicStats,
-            recentAttempts,
-            difficultyStats,
-            patterns,
-            sessionsCount
-        ] = await Promise.all([
-            // 1. User Profile & Stats
-            User.findById(userId).select('profile stats preferences config').lean(),
-
-            // 2. Today's Activity
-            DailyActivity.findOne({ user_id: userId, date: today }).lean(),
-
-            // 3. Heatmap (365 days)
-            DailyActivity.find(
-                { user_id: userId, date: { $gte: yearAgo } },
-                'date questions_solved quant_solved reasoning_solved'
-            ).sort({ date: 1 }).lean(),
-
-            // 4. Topic Accuracy (Aggregation)
-            Attempt.aggregate([
-                { $match: attemptMatch },
-                {
-                    $group: {
-                        _id: { pattern: '$pattern', subject: '$subject' },
-                        total: { $sum: 1 },
-                        correct: { $sum: { $cond: ['$is_correct', 1, 0] } },
-                        avg_time: { $avg: '$time_ms' },
-                        last_attempted: { $max: '$created_at' }
-                    }
-                },
-                {
-                    $project: {
-                        pattern: '$_id.pattern',
-                        subject: '$_id.subject',
-                        total: 1,
-                        correct: 1,
-                        accuracy: { $divide: ['$correct', '$total'] },
-                        avg_time_ms: '$avg_time',
-                        last_attempted: 1
-                    }
-                },
-                { $sort: { accuracy: 1 } } // Worst topics first for direct UI mapping
+        const userId = new mongoose.Types.ObjectId(auth.userId);
+        const now = Date.now();
+        const today = utcDay(now);
+        const section = normalizeSection(new URL(req.url).searchParams.get('section'));
+        const subjectFilter = section === 'ALL' ? {} : { subject: section };
+        const excludedSprints = await Session.distinct('_id', { user_id: userId, type: 'SPRINT', status: { $ne: 'COMPLETED' } });
+        const match = { user_id: userId, selected_option: { $ne: 'SKIPPED' }, session_id: { $nin: excludedSprints }, ...subjectFilter };
+        const [user, daily, [analytics], bank, recent, problem] = await Promise.all([
+            User.findById(userId).select('profile.name preferences stats.max_streak').lean(),
+            DailyActivity.find({ user_id: userId, date: { $gte: utcDay(now - 365 * dayMs), $lte: today } })
+                .select('date questions_solved quant_solved reasoning_solved -_id').sort({ date: 1 }).lean(),
+            Attempt.aggregate<{ topics: TopicMetricRow[]; trend: TrendDay[] }>([
+                { $match: match },
+                { $set: { kind: { $cond: [{ $eq: ['$is_assisted', true] }, 'assisted', { $cond: [{ $eq: ['$is_retry', true] }, 'retry', 'first'] }] } } },
+                { $facet: {
+                    topics: [{ $group: { _id: { pattern: '$pattern', subject: '$subject', kind: '$kind' }, ...analyticsSums } }],
+                    trend: [
+                        { $match: { kind: 'first', created_at: { $gte: new Date(utcDay(now - 27 * dayMs)) } } },
+                        { $group: { _id: { day: { $dateToString: { format: '%Y-%m-%d', date: '$created_at' } }, subject: '$subject' }, ...analyticsSums } },
+                    ],
+                } },
             ]),
-
-            // 5. Recent Attempts (Last 15)
-            Attempt.find(attemptMatch)
-                .sort({ created_at: -1 })
-                .limit(15)
-                .populate('question_id', 'text')
-                .lean(),
-
-            // 6. Difficulty Breakdown
-            Attempt.aggregate([
-                { $match: attemptMatch },
-                {
-                    $group: {
-                        _id: { difficulty: '$difficulty', subject: '$subject' },
-                        total: { $sum: 1 },
-                        correct: { $sum: { $cond: ['$is_correct', 1, 0] } }
-                    }
-                }
+            Question.aggregate<CatalogTopic>([
+                { $match: { ...practiceQuestions, ...subjectFilter } },
+                { $group: { _id: { pattern: '$pattern', subject: '$subject' }, count: { $sum: 1 } } },
             ]),
-
-            // 7. Pattern Display Names
-            Pattern.find({}, 'code name subject').lean(),
-
-            // 8. Session / Sprint Discipline
-            Session.aggregate([
-                { $match: sessionMatch },
-                {
-                    $group: {
-                        _id: '$status', // 'COMPLETED' or 'ABANDONED' or 'IN_PROGRESS'
-                        count: { $sum: 1 }
-                    }
-                }
-            ])
+            Attempt.find(match).select('question_id subject pattern time_ms is_correct is_assisted is_retry created_at')
+                .sort({ created_at: -1 }).limit(15).lean(),
+            dailyProblem(today),
         ]);
+        if (!user) throw new ApiError(404, 'User not found');
 
-        if (!user) {
-            return NextResponse.json({ error: 'User not found' }, { status: 404 });
+        const todayActivity = daily.find(day => day.date === today);
+        if (todayActivity && (todayActivity.quant_solved || 0) + (todayActivity.reasoning_solved || 0) < todayActivity.questions_solved) {
+            const todayCounts = await Attempt.aggregate<{ _id: Subject; unique: number }>([
+                { $match: { ...match, created_at: { $gte: new Date(today) }, subject: { $in: ['QUANT', 'REASONING'] } } },
+                { $group: { _id: { subject: '$subject', question: '$question_id' } } },
+                { $group: { _id: '$_id.subject', unique: { $sum: 1 } } },
+            ]);
+            todayActivity.quant_solved = Math.max(todayActivity.quant_solved || 0, todayCounts.find(row => row._id === 'QUANT')?.unique ?? 0);
+            todayActivity.reasoning_solved = Math.max(todayActivity.reasoning_solved || 0, todayCounts.find(row => row._id === 'REASONING')?.unique ?? 0);
         }
-
-
-
-        // --- DATA PROCESSING ---
-
-        // Map patterns for easy lookup
-        const patternMap = (patterns as any[]).reduce((acc, p) => {
-            acc[p.code] = p.name;
-            return acc;
-        }, {} as Record<string, string>);
-
-        // Process Topic Stats with Display Names & Pacing Matrix
-        // Target: 36s (36000ms), 65% Accuracy (0.65)
-        const processedTopicStats = (topicStats as any[]).map(t => {
-            const isFast = t.avg_time_ms <= 36000;
-            const isAccurate = t.accuracy > 0.65;
-            let pacing_category = 'NEEDS_REVIEW';
-            if (isFast && isAccurate) pacing_category = 'MASTERED';
-            else if (!isFast && isAccurate) pacing_category = 'NEEDS_SPEED';
-            else if (isFast && !isAccurate) pacing_category = 'CARELESS_ERRORS';
-
-            return {
-                ...t,
-                display_name: patternMap[t.pattern] || t.pattern.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-                pacing_category
-            };
-        });
-
-        // Process Recent Attempts with Display Names
-        const processedRecentAttempts = (recentAttempts as any[]).map(a => ({
-            ...a,
-            display_name: patternMap[a.pattern] || a.pattern.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
-        }));
-
-        // Process Difficulty Stats
-        const processedDifficultyStats = (difficultyStats as any[]).reduce((acc, d) => {
-            const diff = d._id.difficulty || 'MEDIUM';
-            if (!acc[diff]) {
-                acc[diff] = { total: 0, correct: 0 };
-            }
-            acc[diff].total += d.total;
-            acc[diff].correct += d.correct;
-            return acc;
-        }, {} as Record<string, { total: number, correct: number, accuracy?: number }>);
-
-        ['EASY', 'MEDIUM', 'HARD'].forEach(lvl => {
-            if (!processedDifficultyStats[lvl]) processedDifficultyStats[lvl] = { total: 0, correct: 0, accuracy: 0 };
-            else processedDifficultyStats[lvl].accuracy = processedDifficultyStats[lvl].total > 0 ? processedDifficultyStats[lvl].correct / processedDifficultyStats[lvl].total : 0;
-        });
-
-        // Calculate Sprint Discipline
-        let totalSessions = 0;
-        let completedSessions = 0;
-        (sessionsCount as any[]).forEach(s => {
-            totalSessions += s.count;
-            if (s._id === 'COMPLETED') completedSessions += s.count;
-        });
-        const sprint_discipline = totalSessions > 0 ? completedSessions / totalSessions : 0; // 0 fallback is safer for Division-by-Zero
-
-        // Overall calculations
-        const difficultyValues = Object.values(processedDifficultyStats) as { total: number, correct: number }[];
-        const totalSolved: number = difficultyValues.reduce((acc, d) => acc + d.total, 0);
-        const totalCorrect: number = difficultyValues.reduce((acc, d) => acc + d.correct, 0);
-        const overallAccuracy: number = totalSolved > 0 ? totalCorrect / totalSolved : 0;
-
-        let totalTimeMs = 0;
-        let attemptCountWithTime = 0;
-        (topicStats as any[]).forEach(t => {
-            if (t.avg_time_ms) {
-                totalTimeMs += (t.avg_time_ms * t.total);
-                attemptCountWithTime += t.total;
-            }
-        });
-        const overallAvgTimeMs = attemptCountWithTime > 0 ? totalTimeMs / attemptCountWithTime : 0;
-
-        // Overall stats object
-        const overall_stats = {
-            accuracy: overallAccuracy,
-            avg_time_ms: overallAvgTimeMs,
-            total_solved: totalSolved,
-            total_correct: totalCorrect,
-            streak: user.stats.current_streak,
-            max_streak: user.stats.max_streak
+        const dashboard: DashboardData = {
+            user: { name: user.profile.name, maxStreak: user.stats.max_streak || 0 },
+            goals: { QUANT: user.preferences?.daily_quant_goal ?? 5, REASONING: user.preferences?.daily_reasoning_goal ?? 5 },
+            today,
+            heatmap: daily.map(day => ({
+                date: day.date, questions_solved: day.questions_solved || 0, quant_solved: day.quant_solved || 0, reasoning_solved: day.reasoning_solved || 0,
+            })),
+            topics: topicMetrics(bank, analytics?.topics ?? []),
+            trend: analytics?.trend ?? [],
+            problem,
+            recent: recent.map(row => ({
+                id: row._id.toString(), questionId: row.question_id?.toString(), subject: row.subject, topic: dashboardTopicName(row.pattern),
+                correct: row.is_correct, kind: row.is_assisted ? 'assisted' : row.is_retry ? 'retry' : 'first',
+                timeMs: row.time_ms, date: row.created_at.toISOString(),
+            })),
         };
-
-        // Keep today's section split consistent with today's solved count.
-        // This also auto-recovers older rows where section counters were not incremented properly.
-        const todayQuestionsSolved = todayActivity?.questions_solved || 0;
-        let todayQuantSolved = todayActivity?.quant_solved || 0;
-        let todayReasoningSolved = todayActivity?.reasoning_solved || 0;
-
-        if (
-            todayActivity &&
-            todayQuestionsSolved > 0 &&
-            (todayQuantSolved + todayReasoningSolved) < todayQuestionsSolved
-        ) {
-            let attemptedIds = (
-                Array.isArray((todayActivity as any).attempted_question_ids)
-                    ? (todayActivity as any).attempted_question_ids
-                    : []
-            ) as mongoose.Types.ObjectId[];
-
-            // If old row has no tracked attempted ids, rebuild from today's unique attempts.
-            if (attemptedIds.length === 0) {
-                const startOfTodayUtc = new Date(`${today}T00:00:00.000Z`);
-                const endOfTodayUtc = new Date(`${today}T23:59:59.999Z`);
-
-                const uniqueTodayAttempts = await Attempt.aggregate([
-                    {
-                        $match: {
-                            user_id: userObjectId,
-                            created_at: { $gte: startOfTodayUtc, $lte: endOfTodayUtc }
-                        }
-                    },
-                    {
-                        $group: {
-                            _id: '$question_id',
-                            subject: { $first: '$subject' }
-                        }
-                    }
-                ]);
-
-                attemptedIds = uniqueTodayAttempts.map((a: any) => a._id);
-
-                const quantCount = uniqueTodayAttempts.filter((a: any) => a.subject === 'QUANT').length;
-                const reasoningCount = uniqueTodayAttempts.filter((a: any) => a.subject === 'REASONING').length;
-
-                if (attemptedIds.length > 0) {
-                    todayQuantSolved = quantCount;
-                    todayReasoningSolved = reasoningCount;
-
-                    await DailyActivity.updateOne(
-                        { user_id: userId, date: today },
-                        {
-                            $set: {
-                                quant_solved: todayQuantSolved,
-                                reasoning_solved: todayReasoningSolved,
-                                attempted_question_ids: attemptedIds
-                            }
-                        }
-                    );
-                }
-            } else {
-                const subjectCounts = await Question.aggregate([
-                    { $match: { _id: { $in: attemptedIds } } },
-                    { $group: { _id: '$subject', count: { $sum: 1 } } }
-                ]);
-
-                const quantRow = subjectCounts.find((row: any) => row._id === 'QUANT');
-                const reasoningRow = subjectCounts.find((row: any) => row._id === 'REASONING');
-                todayQuantSolved = quantRow?.count || 0;
-                todayReasoningSolved = reasoningRow?.count || 0;
-
-                await DailyActivity.updateOne(
-                    { user_id: userId, date: today },
-                    {
-                        $set: {
-                            quant_solved: todayQuantSolved,
-                            reasoning_solved: todayReasoningSolved
-                        }
-                    }
-                );
-            }
-        }
-
-        // --- RESPONSE CONSTRUCTION ---
-        return NextResponse.json({
-            success: true,
-            dashboard: {
-                user: {
-                    profile: user.profile,
-                    preferences: user.preferences,
-                    config: user.config,
-                },
-                daily_progress: {
-                    date: today,
-                    questions_solved: todayQuestionsSolved,
-                    year_questions_solved: user.stats.total_solved,
-                    quant_solved: todayQuantSolved,
-                    reasoning_solved: todayReasoningSolved,
-                    quant_goal: user.preferences?.daily_quant_goal || 10,
-                    reasoning_goal: user.preferences?.daily_reasoning_goal || 10,
-                    daily_goal: (user.preferences?.daily_quant_goal || 10) + (user.preferences?.daily_reasoning_goal || 10),
-                    streak: user.stats.current_streak,
-                    max_streak: user.stats.max_streak
-                },
-                overall_stats,
-                heatmap,
-                topic_stats: processedTopicStats,
-                recent_attempts: processedRecentAttempts,
-                difficulty_stats: processedDifficultyStats,
-                difficulty_stats_raw: difficultyStats,
-                advanced_insights: {
-                    sprint_discipline,
-                    completed_sessions: completedSessions,
-                    total_sessions: totalSessions
-                }
-            }
-        });
-
+        return NextResponse.json({ success: true, dashboard });
     } catch (error) {
-        console.error('Dashboard API Error:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return apiError(error);
     }
 }

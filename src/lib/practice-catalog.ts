@@ -48,10 +48,10 @@ export async function catalogFilter(params: URLSearchParams, userId?: string) {
     if (filters.search) {
         const number = questionNumber(filters.search.replace(/^#/, ''));
         const search = new RegExp(escapeSearch(filters.search), 'i');
-        const pattern = new RegExp(escapeSearch(getPatternCode(filters.search)), 'i');
+        const pattern = getPatternCode(filters.search);
         filter.$or = number
             ? [{ question_number: number }]
-            : [{ text: search }, { topic: search }, { pattern }];
+            : [{ text: search }, { topic: search }, ...(pattern ? [{ pattern: new RegExp(escapeSearch(pattern), 'i') }] : [])];
     }
     if (!userId) {
         if (filters.status && !['unanswered', 'unattempted'].includes(filters.status)) filter._id = { $in: [] };

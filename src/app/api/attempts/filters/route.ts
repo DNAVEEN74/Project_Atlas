@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import dbConnect from "@/core/db/connect";
 import Attempt from "@/core/models/Attempt";
 import { getCurrentUser } from "@/lib/auth";
@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 /**
  * GET /api/attempts/filters - Get available filters (subjects, patterns) based on user's history
  */
-export async function GET(req: NextRequest) {
+export async function GET() {
     try {
         const authUser = await getCurrentUser();
         if (!authUser) {

@@ -139,7 +139,7 @@ export default function TopicPerformanceSection({ submissions }: TopicPerformanc
                         .filter(s => s.accuracy < 70)
                         .sort((a, b) => a.accuracy - b.accuracy)
                         .slice(0, 3)
-                        .map((stat, i) => (
+                        .map(stat => (
                             <div key={stat.topic} className="bg-neutral-900/50 rounded-xl p-4 border border-neutral-800">
                                 <div className="flex justify-between items-start mb-2">
                                     <h5 className="font-bold text-white text-sm">{stat.topic}</h5>

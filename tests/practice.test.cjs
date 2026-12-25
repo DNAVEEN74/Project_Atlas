@@ -7,6 +7,7 @@ const {
 } = load('src/lib/practice.ts');
 const { issuePracticeToken, verifyPracticeToken } = load('src/lib/practice-token.ts');
 const { nextReviewInterval } = load('src/lib/study.ts');
+const { getQuestionHint } = load('src/lib/question-hint.ts');
 
 test('catalog accepts bounded filter values and searches metacharacters literally', () => {
     const filters = parsePracticeFilters(new URLSearchParams('section=QUANT&year=2024&difficulty=MEDIUM&pattern=algebra&pattern=algebra&pattern=percentage&pattern=%2A&filter=wrong&query=%5Bx%2By%5D'));
@@ -36,6 +37,34 @@ test('public question data includes image choices and hides hints, solutions and
     for (const key of ['correct_option', 'solution', 'stats', 'hint']) assert.equal(Object.hasOwn(data, key), false);
     assert.equal(Object.hasOwn(data.source, 'file_name'), false);
     assert.equal(Object.hasOwn(data.options[0], '_id'), false);
+});
+
+test('practice advertises and reveals the same topic hint when an editor has not supplied one', async () => {
+    const question = {
+        _id: 'abc', text: '', options: [], image: '/figure.png', pattern: 'paper_cutting',
+        subject: 'REASONING', difficulty: 'MEDIUM', source: { exam: 'SSC CGL', year: 2024, shift: 'Tier 1' },
+        hint: '  ',
+    };
+    const expected = getQuestionHint(question);
+    assert.match(expected, /fold.*Reflect/);
+    assert.match(getQuestionHint({ subject: 'QUANT', pattern: 'percentage' }), /base.*percentage/);
+    assert.equal(getQuestionHint({ ...question, hint: '  Check the closest crease.  ' }), 'Check the closest crease.');
+    assert.equal(publicQuestion(question, 'abc').hasHint, true);
+    assert.equal(publicQuestion({ ...question, pattern: 'unclassified' }, 'abc').hasHint, false);
+    assert.equal(getQuestionHint({ ...question, pattern: 'constructor' }), null);
+
+    const { POST } = require('./load-ts.cjs')({
+        '@/core/db/connect': async () => {},
+        '@/lib/auth': { getCurrentUser: async () => null },
+        '@/lib/practice-catalog': { findPracticeQuestion: async () => question },
+        '@/lib/practice-token': { issuePracticeToken: () => 'hint-token' },
+        'next/server': { NextResponse: Response },
+    })('src/app/api/questions/[id]/reveal/route.ts');
+    const response = await POST(new Request('https://example.test/reveal', {
+        method: 'POST', body: JSON.stringify({ action: 'hint' }),
+    }), { params: Promise.resolve({ id: 'abc' }) });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { hint: expected, hintToken: 'hint-token' });
 });
 
 test('practice uses UTC for activity and bounds stopwatch input', () => {

@@ -32,7 +32,7 @@ async function questionState(userId: string, questionId: string): Promise<StudyQ
 
 async function listStudyQuestions(userId: string, params: URLSearchParams) {
     const view = params.get('view') || 'bookmarks';
-    const page = questionNumber(params.get('page')) || 1;
+    const requestedPage = questionNumber(params.get('page')) || 1;
     const limit = 20;
     const filter = { user_id: userId };
     const collectionId = params.get('collection');
@@ -66,10 +66,12 @@ async function listStudyQuestions(userId: string, params: URLSearchParams) {
     }
 
     const questionFilter = { ...practiceQuestions, _id: { $in: ids } };
-    const [questions, total, collections] = await Promise.all([
+    const total = await Question.countDocuments(questionFilter);
+    const pages = Math.ceil(total / limit);
+    const page = Math.min(requestedPage, Math.max(1, pages));
+    const [questions, collections] = await Promise.all([
         Question.find(questionFilter).select('text pattern subject difficulty question_number')
             .sort({ question_number: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
-        Question.countDocuments(questionFilter),
         collectionsFor(userId),
     ]);
     const [details, duplicates] = await Promise.all([
@@ -86,7 +88,7 @@ async function listStudyQuestions(userId: string, params: URLSearchParams) {
             note: detail?.note || '', reviewDue: detail?.review_due_at?.toISOString() || null,
         };
     });
-    return { data, total, page, pages: Math.ceil(total / limit), collections };
+    return { data, total, page, pages, collections };
 }
 
 export async function GET(req: NextRequest) {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { apiError, ApiError } from '@/lib/api-error';
-import { recordSessionAttempt, finishSession } from '@/lib/session-service';
+import { finishSession } from '@/lib/session-service';
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
         const user = await getCurrentUser();

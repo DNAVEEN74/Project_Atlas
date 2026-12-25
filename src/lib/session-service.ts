@@ -101,12 +101,16 @@ export async function recordSessionAttempt(userId: string, id: string, questionI
         if (!question) throw new ApiError(404, 'Question not found');
         if (selected !== 'SKIPPED' && !question.options.some(o => o.id === selected)) throw new ApiError(400, 'Invalid answer option');
         const isCorrect = selected !== 'SKIPPED' && selected === question.correct_option;
+        const isRetry = selected !== 'SKIPPED' && Boolean(await Attempt.exists({
+            user_id: userId, question_id: questionId, selected_option: { $ne: 'SKIPPED' },
+        }).session(tx));
+        const countsAsCorrect = isCorrect && !isRetry;
         // Time is measured by the server, including time away from the session.
         const elapsed = Math.max(0, Date.now() - session.started_at.getTime());
         const time = Math.max(0, elapsed - (session.total_time_ms || 0));
         const [attempt] = await Attempt.create([{
             user_id: userId, session_id: id, question_id: questionId, selected_option: selected,
-            is_correct: isCorrect, time_ms: time, subject: question.subject, pattern: question.pattern, difficulty: question.difficulty,
+            is_correct: isCorrect, is_retry: isRetry, time_ms: time, subject: question.subject, pattern: question.pattern, difficulty: question.difficulty,
         }], { session: tx });
         session.attempt_ids.push(attempt._id as mongoose.Types.ObjectId);
         session.current_index = index + 1;
@@ -121,12 +125,15 @@ export async function recordSessionAttempt(userId: string, id: string, questionI
             const today = new Date().toISOString().slice(0, 10);
             const user = await User.findById(userId).session(tx);
             if (user) {
-                const earlierCorrect = isCorrect && await Attempt.exists({ user_id: userId, question_id: questionId, is_correct: true, _id: { $ne: attempt._id } }).session(tx);
-                if (isCorrect) { user.stats.total_correct += 1; if (!earlierCorrect) user.stats.total_solved += 1; }
+                if (countsAsCorrect) {
+                    user.stats.total_correct = (user.stats.total_correct || 0) + 1;
+                    user.stats.total_solved = (user.stats.total_solved || 0) + 1;
+                }
                 const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
                 if (user.stats.last_active_date !== today || !user.stats.current_streak) user.stats.current_streak = user.stats.last_active_date === yesterday ? user.stats.current_streak + 1 : 1;
                 user.stats.max_streak = Math.max(user.stats.max_streak, user.stats.current_streak);
                 user.stats.last_active_date = today;
+                user.markModified('stats');
                 await user.save({ session: tx });
             }
             await DailyActivity.updateOne({ user_id: userId, date: today }, { $inc: { time_spent_ms: time } }, { upsert: true, session: tx });
@@ -134,7 +141,7 @@ export async function recordSessionAttempt(userId: string, id: string, questionI
                 $inc: { questions_solved: 1, [question.subject === 'QUANT' ? 'quant_solved' : 'reasoning_solved']: 1 },
                 $addToSet: { attempted_question_ids: question._id },
             }, { session: tx });
-            if (isCorrect) await DailyActivity.updateOne({ user_id: userId, date: today, correct_question_ids: { $ne: question._id } }, {
+            if (countsAsCorrect) await DailyActivity.updateOne({ user_id: userId, date: today, correct_question_ids: { $ne: question._id } }, {
                 $inc: { questions_correct: 1 }, $addToSet: { correct_question_ids: question._id },
             }, { session: tx });
         }
@@ -180,7 +187,7 @@ async function gradeSprint(
     const questionsById = new Map(questions.map(question => [question._id.toString(), question]));
     const legacyAttempts = new Map(attempts.map(attempt => [attempt.question_id.toString(), attempt]));
     const results: SprintResultRow[] = [];
-    const activity: { questionId: mongoose.Types.ObjectId; subject: 'QUANT' | 'REASONING'; timeMs: number; countsAsCorrect: boolean; firstCorrect: boolean }[] = [];
+    const activity: { questionId: mongoose.Types.ObjectId; subject: 'QUANT' | 'REASONING'; timeMs: number; countsAsCorrect: boolean }[] = [];
 
     for (const row of sprintRows(session)) {
         const questionId = row.question_id.toString();
@@ -200,17 +207,13 @@ async function gradeSprint(
                     user_id: userId, question_id: row.question_id, selected_option: { $ne: 'SKIPPED' },
                 }).session(tx));
                 const countsAsCorrect = isCorrect && !isRetry;
-                const earlierCorrect = countsAsCorrect && await Attempt.exists({
-                    user_id: userId, question_id: row.question_id, is_correct: true,
-                    is_assisted: { $ne: true }, is_retry: { $ne: true },
-                }).session(tx);
                 const [attempt] = await Attempt.create([{
                     ...answer, user_id: userId, session_id: id, question_id: row.question_id, is_retry: isRetry,
                     subject: question.subject, pattern: question.pattern, difficulty: question.difficulty,
                 }], { session: tx });
                 row.attempt_id = attempt._id;
                 session.attempt_ids.push(attempt._id);
-                activity.push({ questionId: row.question_id, subject: question.subject, timeMs: row.time_ms, countsAsCorrect, firstCorrect: countsAsCorrect && !earlierCorrect });
+                activity.push({ questionId: row.question_id, subject: question.subject, timeMs: row.time_ms, countsAsCorrect });
             }
         } else {
             row.status = 'NOT_ATTEMPTED';
@@ -224,8 +227,9 @@ async function gradeSprint(
         const yesterday = new Date(end - 86_400_000).toISOString().slice(0, 10);
         const user = await User.findById(userId).session(tx);
         if (user) {
-            user.stats.total_correct = (user.stats.total_correct || 0) + activity.filter(row => row.countsAsCorrect).length;
-            user.stats.total_solved = (user.stats.total_solved || 0) + activity.filter(row => row.firstCorrect).length;
+            const firstCorrect = activity.filter(row => row.countsAsCorrect).length;
+            user.stats.total_correct = (user.stats.total_correct || 0) + firstCorrect;
+            user.stats.total_solved = (user.stats.total_solved || 0) + firstCorrect;
             const lastDate = user.stats.last_active_date;
             if (!lastDate || lastDate <= today) {
                 if (lastDate !== today || !user.stats.current_streak) user.stats.current_streak = lastDate === yesterday ? user.stats.current_streak + 1 : 1;

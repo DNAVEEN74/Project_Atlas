@@ -1,11 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import dbConnect from "@/core/db/connect";
 import Attempt from "@/core/models/Attempt";
 import Session from "@/core/models/Session";
 import { getCurrentUser } from "@/lib/auth";
 import mongoose from "mongoose";
 
-export async function GET(req: NextRequest) {
+type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
+type TopicCount = { total: number; correct: number };
+type TopicRow = TopicCount & { _id: { pattern: string; subject: string; difficulty: Difficulty }; avg_time: number };
+type TopicStats = TopicCount & { pattern: string; subject: string; total_time: number; by_difficulty: Record<Difficulty, TopicCount> };
+
+export async function GET() {
     try {
         await dbConnect();
         const user = await getCurrentUser();
@@ -30,7 +35,7 @@ export async function GET(req: NextRequest) {
 
         // 1. Fetch Aggregations
         const [topicPerformanceCount] = await Promise.all([
-            Attempt.aggregate([
+            Attempt.aggregate<TopicRow>([
                 {
                     $match: {
                         user_id: userId,
@@ -51,13 +56,12 @@ export async function GET(req: NextRequest) {
         ]);
 
         // Manual grouping by pattern to merge difficulties
-        const patternMap = new Map();
+        const patternMap = new Map<string, TopicStats>();
 
-        topicPerformanceCount.forEach((topic: any) => {
+        topicPerformanceCount.forEach(topic => {
             const { pattern, subject, difficulty } = topic._id;
 
-            if (!patternMap.has(pattern)) {
-                patternMap.set(pattern, {
+            const stats = patternMap.get(pattern) ?? {
                     pattern,
                     subject,
                     total: 0,
@@ -68,10 +72,8 @@ export async function GET(req: NextRequest) {
                         MEDIUM: { total: 0, correct: 0 },
                         HARD: { total: 0, correct: 0 },
                     }
-                });
-            }
-
-            const stats = patternMap.get(pattern);
+            };
+            patternMap.set(pattern, stats);
             stats.total += topic.total;
             stats.correct += topic.correct;
             stats.total_time += (topic.avg_time * topic.total);
@@ -164,7 +166,7 @@ export async function GET(req: NextRequest) {
             }).sort((a, b) => b.score - a.score); // Highest first
 
         // 4. Difficulty Progression
-        const difficulty_progression: any[] = [];
+        const difficulty_progression: { pattern: string; recommendation: 'LEVEL_UP' | 'LEVEL_DOWN'; message: string }[] = [];
         aggregatedTopics.forEach(topic => {
             const med = topic.by_difficulty['MEDIUM'];
             if (med.total >= 5) {
@@ -186,7 +188,7 @@ export async function GET(req: NextRequest) {
         });
 
         // 5. Topic Correlation
-        const topic_correlation: any[] = [];
+        const topic_correlation: { topic: string; related_topic: string; subject: string; message: string }[] = [];
         const patternPerformance: Record<string, { accuracy: number, total: number, subject: string }> = {};
 
         aggregatedTopics.forEach(t => {
@@ -230,7 +232,7 @@ export async function GET(req: NextRequest) {
 
         validSessions.forEach(session => {
             if (session.topic_performance) {
-                session.topic_performance.forEach((tp: any) => {
+                session.topic_performance.forEach(tp => {
                     if (tp.total > 0) {
                         if (!topicHistory[tp.topic]) topicHistory[tp.topic] = [];
                         topicHistory[tp.topic].push({ accuracy: tp.accuracy, subject: session.config.subject });
@@ -239,7 +241,7 @@ export async function GET(req: NextRequest) {
             }
         });
 
-        const consistency_alerts: any[] = [];
+        const consistency_alerts: { topic: string; subject: string; spread: number; history: number[]; message: string }[] = [];
         Object.entries(topicHistory).forEach(([topic, history]) => {
             if (history.length >= 4) {
                 const accuracies = history.map(h => h.accuracy);

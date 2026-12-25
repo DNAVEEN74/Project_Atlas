@@ -6,6 +6,7 @@ import { ApiError, apiError } from '@/lib/api-error';
 import { isQuestionId } from '@/lib/practice';
 import { findPracticeQuestion } from '@/lib/practice-catalog';
 import { issuePracticeToken, verifyPracticeToken } from '@/lib/practice-token';
+import { getQuestionHint } from '@/lib/question-hint';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         const userId = user?.userId;
 
         if (body.action === 'hint') {
-            const hint = question.hint?.trim();
+            const hint = getQuestionHint(question);
             if (!hint) throw new ApiError(404, 'No hint is available for this question');
             return NextResponse.json({ hint, hintToken: issuePracticeToken('hint', questionId, userId) });
         }

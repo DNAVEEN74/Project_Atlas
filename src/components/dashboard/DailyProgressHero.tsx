@@ -25,7 +25,6 @@ interface DailyProgressHeroProps {
         accuracy?: number;
         questionCount?: number;
     }[];
-    heatmap?: any[];
 }
 
 const DailyProgressHero = ({

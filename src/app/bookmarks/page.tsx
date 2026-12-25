@@ -22,7 +22,6 @@ function StudyLibrary() {
     const router = useRouter();
     const view = params.get('view') || 'bookmarks';
     const collection = params.get('collection');
-    const page = Number(params.get('page')) || 1;
     const query = params.toString();
     const [list, setList] = useState<StudyList>();
     const [loaded, setLoaded] = useState('');
@@ -66,6 +65,7 @@ function StudyLibrary() {
 
     const currentCollection = list?.collections.find(item => item.id === collection);
     const heading = currentCollection?.name || views.find(item => item.id === view)?.name || 'Collection';
+    const page = list?.page || 1;
     const pending = loaded !== query || !list && !error;
     const pageLink = (destination: number) => {
         const next = new URLSearchParams(query);

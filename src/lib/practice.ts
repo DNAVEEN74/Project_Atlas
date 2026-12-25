@@ -1,3 +1,5 @@
+import { getQuestionHint } from '@/lib/question-hint';
+
 export function isQuestionId(value: unknown): value is string {
     return typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
 }
@@ -102,6 +104,6 @@ export function publicQuestion(question: {
         subject: question.subject,
         difficulty: question.difficulty,
         source: { exam: question.source.exam, year: question.source.year, shift: question.source.shift },
-        hasHint: Boolean(question.hint?.trim()),
+        hasHint: Boolean(getQuestionHint(question)),
     };
 }

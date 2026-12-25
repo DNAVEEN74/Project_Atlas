@@ -45,12 +45,6 @@ export default function SummaryCards({
         if (rate >= 50) return 'text-amber-500';
         return 'text-rose-500';
     };
-    const getCompletionIcon = (rate: number) => {
-        if (rate >= 80) return CheckCircle2Icon;
-        if (rate >= 50) return TrendingUpIcon;
-        return AlertCircleIcon;
-    };
-    const CompIcon = getCompletionIcon(completionRate);
 
     // Time Helpers
     const targetTime = 36; // SSC CGL target
@@ -95,7 +89,7 @@ export default function SummaryCards({
                     {completedCount}/{totalSprints}
                 </p>
                 <div className="flex items-center gap-1.5 text-xs text-neutral-400">
-                    <CompIcon size={14} />
+                    {completionRate >= 80 ? <CheckCircle2Icon size={14} /> : completionRate >= 50 ? <TrendingUpIcon size={14} /> : <AlertCircleIcon size={14} />}
                     <span>{completionRate}% completion</span>
                 </div>
             </div>

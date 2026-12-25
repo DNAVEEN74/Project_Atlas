@@ -69,8 +69,8 @@ export async function GET(
         // question_ids in session preserves the randomized order
         const questionsMap = new Map(questions.map(q => [q._id.toString(), q]));
         const orderedQuestions = session.question_ids
-            .map((id: any) => questionsMap.get(id.toString()))
-            .filter((q): q is any => !!q) // Type guard
+            .map(id => questionsMap.get(id.toString()))
+            .filter(q => q !== undefined)
             .map(q => ({
                 ...q,
                 id: q._id,

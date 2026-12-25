@@ -44,10 +44,10 @@ export default function AccuracyTrendChart({ submissions }: AccuracyTrendChartPr
                     <TargetIcon size={48} className="text-violet-500 mb-4 mx-auto" />
                     <p className="text-xl font-bold text-white mb-2">No correct answers yet!</p>
                     <p className="text-sm text-neutral-400 mb-6 max-w-md mx-auto">
-                        Don't worry - everyone starts here. Here's how to improve:
+                        Don&apos;t worry - everyone starts here. Here&apos;s how to improve:
                     </p>
                     <div className="text-left max-w-md mx-auto space-y-2 mb-6">
-                        <p className="text-sm text-neutral-300">1. Practice individual topics first (not "All Topics")</p>
+                        <p className="text-sm text-neutral-300">1. Practice individual topics first (not &quot;All Topics&quot;)</p>
                         <p className="text-sm text-neutral-300">2. Start with Easy difficulty</p>
                         <p className="text-sm text-neutral-300">3. Take your time to read questions carefully</p>
                         <p className="text-sm text-neutral-300">4. Review solutions after each question</p>

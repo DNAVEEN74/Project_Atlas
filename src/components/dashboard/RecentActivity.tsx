@@ -9,7 +9,6 @@ import Link from 'next/link';
 import { MathText } from '@/components/ui/MathText';
 import { formatDate } from '@/utils/format';
 import {
-    HistoryEduOutlinedIcon,
     CheckCircleIcon,
     CancelIcon,
     BoltIcon,
@@ -141,11 +140,11 @@ const RecentActivity = ({ attempts, className }: RecentActivityProps) => {
                                             </span>
                                         )}
                                     </span>
-                                    {(attempt as any).attempt_count > 1 && (
+                                    {attempt.attempt_count > 1 && (
                                         <>
                                             <span>•</span>
                                             <span className="text-[9px] font-bold bg-[#1f1f1f] text-[#CAC4D0] px-1.5 py-0.5 rounded">
-                                                {(attempt as any).attempt_count} tries
+                                                {attempt.attempt_count} tries
                                             </span>
                                         </>
                                     )}

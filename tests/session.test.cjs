@@ -28,21 +28,27 @@ function fixture(overrides = {}) {
     const mocks = {
         mongoose: { connection: { transaction(fn) { const result = serial.then(() => fn({})); serial = result.catch(() => {}); return result; } } },
         '@/core/db/connect': async () => {},
+        './practice-catalog': { practiceQuestions: {} },
+        './practice-token': { verifyPracticeToken: () => false, issuePracticeToken: () => 'answer-token' },
         '@/core/models/Session': { findOne(filter) { return query(filter._id === id && filter.user_id === uid ? session : null); } },
         '@/core/models/Question': {
+            findOne(filter) { return query(questions.find(question => question._id === filter._id)); },
             findById(questionId) { return query(questions.find(question => question._id === questionId)); },
             find(filter) { return query(questions.filter(question => filter._id.$in.includes(question._id))); },
         },
         '@/core/models/Attempt': {
-            findOne(filter) { return query(attempts.find(a => a.session_id === filter.session_id && a.question_id === filter.question_id && a.user_id === filter.user_id)); },
+            findOne(filter) { return query(attempts.find(attempt => Object.entries(filter).every(([key, value]) => attempt[key] === value))); },
             find(filter) { return query(attempts.filter(a => a.session_id === filter.session_id && a.user_id === filter.user_id)); },
-            exists(filter) { return query(attempts.some(a => a.user_id === filter.user_id && a.question_id === filter.question_id && a.selected_option !== 'SKIPPED' && a._id !== filter._id?.$ne)); },
+            exists(filter) { return query(attempts.some(attempt => Object.entries(filter).every(([key, value]) => (
+                value && typeof value === 'object' && '$ne' in value ? attempt[key] !== value.$ne : attempt[key] === value
+            )))); },
             async create(rows) { const created = rows.map(row => ({ ...row, _id: String(attempts.length + 1) })); attempts.push(...created); return created; },
         },
         '@/core/models/User': { findById() { return query(user); } },
         '@/core/models/DailyActivity': { async updateOne(filter, update) { activity.push({ filter, update }); } },
     };
-    return { ...loader(mocks)('src/lib/session-service.ts'), attempts, session, activity, user };
+    const load = loader(mocks);
+    return { ...load('src/lib/session-service.ts'), ...load('src/lib/practice-service.ts'), attempts, session, activity, user };
 }
 
 test('another user cannot submit, navigate, complete, timeout or abandon a session', async () => {
@@ -75,6 +81,32 @@ test('quick practice keeps ordered questions and immediate scoring', async () =>
     assert.equal(fixture({ type: 'QUICK_PRACTICE' }).session.type, 'QUICK_PRACTICE');
     const { sessionExpired } = loader()('src/lib/session-rules.ts');
     assert.equal(sessionExpired({ started_at: new Date(0), config: { time_limit_ms: 0 } }), false);
+});
+
+test('quick practice counts a correct answer after a standard attempt as a retry', async () => {
+    const f = fixture({ type: 'QUICK_PRACTICE' });
+    const first = await f.savePracticeAnswer({ questionId: q1, optionSelected: 'A', requestId: 'first-standard-answer' }, uid);
+    assert.equal(first.is_retry, false);
+    const result = await f.recordSessionAttempt(uid, id, q1, 'B');
+    assert.equal(result.is_correct, true);
+    assert.equal(f.session.correct_count, 1);
+    assert.equal(f.attempts.at(-1).is_retry, true);
+    assert.equal(f.user.stats.total_correct, 0);
+    assert.equal(f.user.stats.total_solved, 0);
+    assert.equal(f.activity.some(row => row.update.$inc?.questions_correct), false);
+});
+
+test('standard practice counts answers after a session as retries and ignores skips', async () => {
+    const f = fixture({ type: 'QUICK_PRACTICE' });
+    await f.recordSessionAttempt(uid, id, q1, 'B');
+    await f.recordSessionAttempt(uid, id, q2, 'SKIPPED');
+    const repeated = await f.savePracticeAnswer({ questionId: q1, optionSelected: 'B', requestId: 'standard-answer-repeat' }, uid);
+    const first = await f.savePracticeAnswer({ questionId: q2, optionSelected: 'B', requestId: 'standard-answer-first' }, uid);
+    assert.equal(repeated.is_retry, true);
+    assert.equal(first.is_retry, false);
+    assert.equal(f.user.stats.total_correct, 2);
+    assert.equal(f.user.stats.total_solved, 2);
+    assert.equal(f.activity.filter(row => row.update.$inc?.questions_correct).length, 2);
 });
 
 test('sprint saves revisions, navigation, skips and flags without revealing answers', async () => {
