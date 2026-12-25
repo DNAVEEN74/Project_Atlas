@@ -1,56 +1,31 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/core/db/connect';
 import User from '@/core/models/User';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, hashPassword, verifyPassword } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
-import bcrypt from 'bcryptjs';
+import { ApiError, apiError } from '@/lib/api-error';
 
 export async function POST(req: Request) {
     try {
-        const user = await getCurrentUser();
-        if (!user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        const auth = await getCurrentUser();
+        if (!auth) throw new ApiError(401, 'Sign in to change your password');
+        const { currentPassword, newPassword } = (await req.json()) || {};
+        if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 1024 || typeof newPassword !== 'string') {
+            throw new ApiError(400, 'Current and new passwords are required');
         }
-
-        const blocked = await rateLimit(`change-password:${user.userId}`, 5, 900_000);
+        if (newPassword.length < 6 || Buffer.byteLength(newPassword, 'utf8') > 72) {
+            throw new ApiError(400, 'Use at least 6 characters and up to 72 UTF-8 bytes for your new password');
+        }
+        const blocked = await rateLimit('change-password:' + auth.userId, 5, 900_000);
         if (blocked) return blocked;
-        const { currentPassword, newPassword } = await req.json();
-
-        if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
-            return NextResponse.json({ error: 'Current and new passwords are required' }, { status: 400 });
-        }
-
-        if (newPassword.length < 6) {
-            return NextResponse.json({ error: 'New password must be at least 6 characters long' }, { status: 400 });
-        }
-
         await dbConnect();
-
-        // fetch user with password_hash explicitly if it's not selected by default (though usually it is, or we findOne)
-        // getCurrentUser returns simple user object, need to fetch document to save
-        const userDoc = await User.findById(user.userId).select('+password_hash');
-
-        if (!userDoc) {
-            return NextResponse.json({ error: 'User not found' }, { status: 404 });
-        }
-
-        const isValid = await bcrypt.compare(currentPassword, userDoc.password_hash);
-
-        if (!isValid) {
-            return NextResponse.json({ error: 'Incorrect current password' }, { status: 400 });
-        }
-
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
-        userDoc.password_hash = hashedPassword;
-        await userDoc.save();
-
-        return NextResponse.json({
-            success: true,
-            message: 'Password updated successfully'
+        const user = await User.findById(auth.userId).select('password_hash').lean();
+        if (!user || !await verifyPassword(currentPassword, user.password_hash)) throw new ApiError(403, 'Incorrect current password');
+        const result = await User.updateOne({ _id: auth.userId, password_hash: user.password_hash }, {
+            $set: { password_hash: await hashPassword(newPassword) },
+            $unset: { password_reset_token: '', password_reset_expires: '' },
         });
-
-    } catch (error) {
-        console.error('Error changing password:', error);
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-    }
+        if (!result.matchedCount) throw new ApiError(409, 'Your password changed. Verify your current password and try again.');
+        return NextResponse.json({ success: true });
+    } catch (error) { return apiError(error); }
 }

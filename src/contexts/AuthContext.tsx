@@ -1,11 +1,13 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
+import type { UserRole } from '@/lib/user-roles';
 
 interface User {
     id: string;
     email: string;
     name: string;
+    role: UserRole;
     targetExam: string;
     targetYear: number;
     totalSolved: number;
@@ -53,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 id: '',
                 email: '',
                 name: '',
+                role: 'USER',
                 targetExam: 'SSC_CGL',
                 targetYear: new Date().getFullYear(),
                 totalSolved: 0,

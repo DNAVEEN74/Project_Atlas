@@ -1,53 +1,58 @@
-import { NextRequest, NextResponse } from 'next/server';
-import dbConnect from '@/core/db/connect';
+import { access } from 'node:fs/promises';
+import { NextResponse } from 'next/server';
 import Question from '@/core/models/Question';
-import { requireAdmin } from '@/lib/auth';
+import { editRequest, questionContent, storableQuestion } from '@/lib/admin-question';
+import { requireContentReviewer } from '@/lib/auth';
+import { mediaLocation } from '@/lib/question-media';
 
-// PATCH /api/admin/questions/[id] - Update question
-export async function PATCH(
-    request: NextRequest,
-    { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
-        // Admin role check
-        const { error: authError } = await requireAdmin();
-        if (authError) return authError;
-
-        await dbConnect();
-
-        const body = await request.json();
+        const auth = await requireContentReviewer();
+        if (auth.error) return auth.error;
         const { id } = await params;
-
-        const updateData: any = {};
-
-        // Boolean flags
-        if (body.is_live !== undefined) updateData.is_live = body.is_live;
-        if (body.needs_review !== undefined) updateData.needs_review = body.needs_review;
-        if (body.needs_image_review !== undefined) updateData.needs_image_review = body.needs_image_review;
-
-        // Flat question fields
-        if (body.text !== undefined) updateData.text = body.text;
-        if (body.image !== undefined) updateData.image = body.image;
-        if (body.options !== undefined) updateData.options = body.options;
-        if (body.correct_option !== undefined) updateData.correct_option = body.correct_option;
-        if (body.solution !== undefined) updateData.solution = body.solution;
-        if (body.subject !== undefined) updateData.subject = body.subject;
-        if (body.pattern !== undefined) updateData.pattern = body.pattern;
-        if (body.difficulty !== undefined) updateData.difficulty = body.difficulty;
-
-        const question = await Question.findByIdAndUpdate(
-            id,
-            updateData,
-            { new: true }
-        );
-
-        if (!question) {
-            return NextResponse.json({ error: 'Question not found' }, { status: 404 });
+        const input = editRequest.safeParse(await request.json().catch(() => null));
+        if (!/^[0-9a-f]{24}$/i.test(id) || !input.success) {
+            return NextResponse.json({ error: input.error?.issues[0]?.message ?? 'Invalid question update' }, { status: 400 });
         }
-
+        const update = input.data;
+        if (update.action !== 'edit' && auth.role !== 'ADMIN') {
+            return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+        }
+        const current = await Question.findById(id).lean();
+        if (!current) return NextResponse.json({ error: 'Question not found' }, { status: 404 });
+        if (update.action === 'edit' && auth.role !== 'ADMIN' && (current.is_live || current.archived_at)) {
+            return NextResponse.json({ error: 'Content reviewers may edit drafts' }, { status: 403 });
+        }
+        if (current.archived_at && update.action !== 'restore' && update.action !== 'archive') {
+            return NextResponse.json({ error: 'Restore this question before editing or approving it' }, { status: 409 });
+        }
+        if (update.action === 'approve') {
+            const result = questionContent.safeParse(current);
+            if (!result.success || current.pattern === 'unclassified') {
+                return NextResponse.json({ error: 'Complete the question and assign a pattern before approval' }, { status: 422 });
+            }
+            for (const value of [current.image, ...current.options.map(option => option.image)]) {
+                const media = value ? mediaLocation(value) : null;
+                if (media && !await access(media.pathname).then(() => true, () => false)) {
+                    return NextResponse.json({ error: 'A referenced review image is missing' }, { status: 422 });
+                }
+            }
+        }
+        const changes = update.action === 'edit'
+            ? { ...storableQuestion(update.content), is_live: false, needs_review: true }
+            : update.action === 'approve'
+                ? { is_live: true, needs_review: false, needs_image_review: false, archived_at: null }
+                : { is_live: false, needs_review: update.action === 'restore', archived_at: update.action === 'archive' ? new Date() : null };
+        const version = update.version ? { __v: update.version } : { $or: [{ __v: 0 }, { __v: { $exists: false } }] };
+        const question = await Question.findOneAndUpdate({ _id: id, ...version }, {
+            $set: changes,
+            $inc: { __v: 1 },
+            ...(update.action === 'edit' && update.content.correct_option !== current.correct_option ? { $unset: { verification: '' } } : {}),
+        }, { new: true, runValidators: true }).lean();
+        if (!question) return NextResponse.json({ error: 'This question changed. Refresh the queue and try again.' }, { status: 409 });
         return NextResponse.json({ question });
     } catch (error) {
-        console.error('Error updating question:', error);
-        return NextResponse.json({ error: 'Failed to update question' }, { status: 500 });
+        console.error('Question review update failed', error);
+        return NextResponse.json({ error: 'Unable to update the question' }, { status: 500 });
     }
 }

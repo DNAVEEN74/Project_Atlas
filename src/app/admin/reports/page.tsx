@@ -38,7 +38,7 @@ export default function ReportsPage() {
         {loading ? <p>Loading reports…</p> : !reports.length ? <p>No reports in this queue.</p> : reports.map(report => <form key={report._id} onSubmit={e => save(e, report)} className="bg-[#191919] border border-neutral-800 rounded-2xl p-5 space-y-4">
             <h2 className="font-semibold">{report.reason} · {report.user_id?.profile?.name || 'User'}</h2>
             <p className="whitespace-pre-wrap">{report.question_id?.text || 'Question unavailable'}</p><p className="text-neutral-400">{report.description}</p>
-            {report.question_id && <Link href={`/problems/${report.question_id._id}`} className="text-amber-400">View question</Link>}
+            {report.question_id && <Link href={`/admin/review?question=${report.question_id._id}`} className="text-amber-400">Review question</Link>}
             <label className="block">Resolution<select name="status" defaultValue={report.status} className="block bg-neutral-900 p-3 rounded-lg mt-2">{statuses.map(s => <option key={s}>{s}</option>)}</select></label>
             <label className="block">Admin notes<textarea name="notes" maxLength={2000} defaultValue={report.admin_notes || ''} className="block w-full bg-neutral-900 p-3 rounded-lg mt-2" /></label>
             <button disabled={busy === report._id} className="bg-amber-500 text-black px-5 py-2 rounded-lg disabled:opacity-50">{busy === report._id ? 'Saving…' : 'Save resolution'}</button>

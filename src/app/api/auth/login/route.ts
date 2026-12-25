@@ -86,6 +86,7 @@ export async function POST(req: NextRequest) {
             user: {
                 id: user._id,
                 email: user.email,
+                role: user.role ?? 'USER',
                 name: user.profile.name,
                 username: user.profile.username,
                 targetExam: user.target_exam,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { uploadImage, generateImageKey } from '@/lib/r2';
+import { deleteImage, uploadImage } from '@/lib/r2';
 import { validateImage } from '@/lib/upload-validation';
 import { rateLimit } from '@/lib/rate-limit';
 import dbConnect from '@/core/db/connect';
@@ -16,9 +16,9 @@ export async function POST(request: NextRequest) {
         const blocked = await rateLimit(`avatar:${authUser.userId}`, 10, 60_000);
         if (blocked) return blocked;
         const formData = await request.formData();
-        const file = formData.get('file') as File;
+        const file = formData.get('file');
 
-        if (!file) {
+        if (!(file instanceof File)) {
             return NextResponse.json(
                 { error: 'No file provided' },
                 { status: 400 }
@@ -68,9 +68,13 @@ export async function POST(request: NextRequest) {
 
         // Update User profile with new avatar URL
         await dbConnect();
-        await User.findByIdAndUpdate(authUser.userId, {
+        const user = await User.findByIdAndUpdate(authUser.userId, {
             $set: { 'profile.avatar_url': result.url }
         });
+        if (!user) {
+            if (result.key) await deleteImage(result.key);
+            return NextResponse.json({ error: 'Account not found' }, { status: 404 });
+        }
 
         return NextResponse.json({
             success: true,

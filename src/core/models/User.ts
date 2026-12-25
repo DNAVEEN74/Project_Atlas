@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
+import { userRoles, type UserRole } from '@/lib/user-roles';
 
 export interface IUser extends Document {
     email: string;                    // unique, indexed
@@ -30,10 +31,14 @@ export interface IUser extends Document {
         topics: string[];
         difficulty: 'EASY' | 'MEDIUM' | 'HARD' | 'MIXED';
         question_count: number;
+        years?: number[];
+        difficulties?: ('EASY' | 'MEDIUM' | 'HARD')[];
+        duration_seconds?: number;
+        penalty?: number;
         created_at: Date;
         last_used?: Date;
     }[];
-    role: 'USER' | 'ADMIN';
+    role: UserRole;
     // Password reset
     password_reset_token?: string;
     password_reset_expires?: Date;
@@ -98,13 +103,17 @@ const UserSchema: Schema = new Schema(
                 subject: { type: String, enum: ['QUANT', 'REASONING'], required: true },
                 topics: [{ type: String }],
                 difficulty: { type: String, enum: ['EASY', 'MEDIUM', 'HARD', 'MIXED'], required: true },
-                question_count: { type: Number, required: true, min: 5, max: 20 },
+                question_count: { type: Number, required: true, min: 1, max: 50 },
+                years: [Number],
+                difficulties: [String],
+                duration_seconds: Number,
+                penalty: Number,
                 created_at: { type: Date, default: Date.now },
                 last_used: { type: Date }
             }],
             default: [],
             validate: {
-                validator: function (configs: any[]) {
+                validator: function (configs: IUser['sprint_configs']) {
                     return configs.length <= 5;
                 },
                 message: 'Maximum 5 sprint configurations allowed'
@@ -113,7 +122,7 @@ const UserSchema: Schema = new Schema(
 
         role: {
             type: String,
-            enum: ['USER', 'ADMIN'],
+            enum: userRoles,
             default: 'USER',
         },
 

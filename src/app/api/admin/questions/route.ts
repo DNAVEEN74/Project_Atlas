@@ -1,58 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server';
-import dbConnect from '@/core/db/connect';
-import Question from '@/core/models/Question';
-import { requireAdmin } from '@/lib/auth';
+import type { QueryFilter } from 'mongoose';
+import Question, { type IQuestion } from '@/core/models/Question';
+import { requireContentReviewer } from '@/lib/auth';
+import { publishedQuestions } from '@/lib/published';
 
-// GET /api/admin/questions - List questions with filters
 export async function GET(request: NextRequest) {
     try {
-        // Admin role check
-        const { error: authError } = await requireAdmin();
-        if (authError) return authError;
-
-        await dbConnect();
-
-        const { searchParams } = new URL(request.url);
-        const isLive = searchParams.get('is_live');
-        const needsReview = searchParams.get('needs_review');
-        const needsImageReview = searchParams.get('needs_image_review');
-
-        const filter: Record<string, unknown> = {};
-
-        if (isLive === 'true') {
-            filter.is_live = true;
-        } else if (isLive === 'false') {
-            filter.is_live = { $ne: true };
+        const { error } = await requireContentReviewer();
+        if (error) return error;
+        const query = request.nextUrl.searchParams;
+        const state = query.get('state') ?? 'draft';
+        const filter: QueryFilter<IQuestion> = {};
+        if (state === 'archived') filter.archived_at = { $ne: null };
+        else if (state === 'published') Object.assign(filter, publishedQuestions);
+        else if (state === 'draft') {
+            filter.archived_at = null;
+            filter.$or = [{ is_live: { $ne: true } }, { needs_review: true }, { needs_image_review: true }];
+        } else if (state !== 'all') return NextResponse.json({ error: 'Invalid review status' }, { status: 400 });
+        const subject = query.get('subject');
+        if (subject === 'QUANT' || subject === 'REASONING') filter.subject = subject;
+        const id = query.get('question');
+        if (id) {
+            if (!/^[0-9a-f]{24}$/i.test(id)) return NextResponse.json({ error: 'Invalid question ID' }, { status: 400 });
+            filter._id = id;
         }
-
-        if (needsReview === 'true') {
-            filter.needs_review = true;
-        } else if (needsReview === 'false') {
-            filter.needs_review = { $ne: true };
-        }
-
-        if (needsImageReview === 'true') {
-            filter.needs_image_review = true;
-        } else if (needsImageReview === 'false') {
-            filter.needs_image_review = { $ne: true };
-        }
-
-        const questions = await Question.find(filter)
-            .sort({
-                subject: 1,
-                pattern: 1,
-                question_number: 1,
-            })
-            .limit(200)
-            .lean();
-
-        return NextResponse.json({ questions });
+        const limit = 20;
+        const total = await Question.countDocuments(filter);
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+        const requested = Number(query.get('page'));
+        const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, totalPages) : 1;
+        const questions = await Question.find(filter).sort({ 'source.year': -1, question_number: 1, _id: 1 })
+            .skip((page - 1) * limit).limit(limit).lean();
+        return NextResponse.json({ questions, pagination: { total, totalPages, page } });
     } catch (error) {
-        console.error('[API] Error:', error);
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        return NextResponse.json(
-            { error: 'Failed to fetch questions', details: errorMessage },
-            { status: 500 }
-        );
+        console.error('Question review list failed', error);
+        return NextResponse.json({ error: 'Unable to load the question queue' }, { status: 500 });
     }
 }

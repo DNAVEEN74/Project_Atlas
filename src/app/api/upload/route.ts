@@ -1,20 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentReviewer } from '@/lib/auth';
+import Question from '@/core/models/Question';
 import { rateLimit } from '@/lib/rate-limit';
 import { validateImage } from '@/lib/upload-validation';
-import { uploadImage, generateImageKey } from '@/lib/r2';
+import { storeQuestionMedia } from '@/lib/question-media';
 
 export async function POST(request: NextRequest) {
     try {
-        const { user, error } = await requireAdmin();
+        const { user, role, error } = await requireContentReviewer();
         if (error) return error;
-        const blocked = await rateLimit(`upload:${user!.userId}`, 60, 60_000);
+        const blocked = await rateLimit(`upload:${user.userId}`, 60, 60_000);
         if (blocked) return blocked;
         const formData = await request.formData();
         const file = formData.get('file') as File;
-        const questionId = formData.get('questionId') as string;
-        const type = formData.get('type') as 'question' | 'option';
-        const optionId = formData.get('optionId') as string | undefined;
+        const questionId = formData.get('questionId');
+        const type = formData.get('type');
+        const optionId = formData.get('optionId');
 
         if (!file || !questionId || !type) {
             return NextResponse.json(
@@ -23,35 +24,21 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        if (!/^[a-f\d]{24}$/i.test(questionId) || !['question', 'option'].includes(type) || (type === 'option' && !/^[A-D]$/.test(optionId || ''))) return NextResponse.json({ error: 'Invalid image destination' }, { status: 400 });
+        if (typeof questionId !== 'string' || !/^[a-f\d]{24}$/i.test(questionId)
+            || (type !== 'question' && type !== 'option')
+            || (type === 'option' && (typeof optionId !== 'string' || !/^[A-D]$/.test(optionId)))) {
+            return NextResponse.json({ error: 'Invalid image destination' }, { status: 400 });
+        }
+        const target = await Question.findById(questionId).select('is_live archived_at').lean();
+        if (!target) return NextResponse.json({ error: 'Question not found' }, { status: 404 });
+        if (target.archived_at || (target.is_live && role !== 'ADMIN')) {
+            return NextResponse.json({ error: 'Draft editing access required' }, { status: 403 });
+        }
         const imageError = await validateImage(file);
         if (imageError) return NextResponse.json({ error: imageError }, { status: 400 });
-        // Convert File to Buffer
-        const bytes = await file.arrayBuffer();
-        const buffer = Buffer.from(bytes);
-
-        // Generate unique key
-        const fileName = generateImageKey(questionId, type, optionId);
-
-        // Upload to R2
-        const result = await uploadImage(
-            buffer,
-            fileName,
-            file.type || 'image/png',
-            'questions/2024'
-        );
-
-        if (!result.success) {
-            return NextResponse.json(
-                { error: result.error || 'Upload failed' },
-                { status: 500 }
-            );
-        }
-
         return NextResponse.json({
             success: true,
-            key: result.key,
-            url: result.url,
+            url: await storeQuestionMedia(file),
         });
     } catch (error) {
         console.error('Upload API error:', error);

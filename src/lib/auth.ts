@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { isContentRole, type ContentRole } from '@/lib/user-roles';
 
 function jwtSecret() {
     const secret = process.env.JWT_SECRET;
@@ -43,7 +44,10 @@ export function generateToken(payload: JWTPayload): string {
  */
 export function verifyToken(token: string): JWTPayload | null {
     try {
-        return jwt.verify(token, jwtSecret()) as JWTPayload;
+        const claims = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] });
+        if (typeof claims === 'string' || typeof claims.userId !== 'string' || typeof claims.email !== 'string') return null;
+        if (!/^[0-9a-f]{24}$/i.test(claims.userId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(claims.email)) return null;
+        return { userId: claims.userId, email: claims.email };
     } catch {
         return null;
     }
@@ -85,18 +89,28 @@ export async function clearAuthCookie(): Promise<void> {
 export async function getCurrentUser(): Promise<JWTPayload | null> {
     const token = await getAuthCookie();
     if (!token) return null;
-    return verifyToken(token);
+    const claims = verifyToken(token);
+    if (!claims) return null;
+    const dbConnect = (await import('@/core/db/connect')).default;
+    const User = (await import('@/core/models/User')).default;
+    await dbConnect();
+    return await User.exists({ _id: claims.userId }) ? claims : null;
 }
 
 /**
  * Verify the current user is an admin. Returns { user, error? }.
  * If error is set, return it directly as the route response.
  */
-export async function requireAdmin(): Promise<{ user: JWTPayload | null; error: NextResponse | null }> {
+type ContentAuthorization =
+    | { user: JWTPayload; role: ContentRole; error: null }
+    | { user: null; role: null; error: NextResponse };
+
+export async function requireContentReviewer(adminOnly = false): Promise<ContentAuthorization> {
     const authUser = await getCurrentUser();
     if (!authUser) {
         return {
             user: null,
+            role: null,
             error: NextResponse.json({ error: "Authentication required" }, { status: 401 }),
         };
     }
@@ -106,14 +120,19 @@ export async function requireAdmin(): Promise<{ user: JWTPayload | null; error: 
     const User = (await import('@/core/models/User')).default;
 
     await dbConnect();
-    const user = await User.findById(authUser.userId).select('role').lean();
+    const user = await User.findById(authUser.userId).select('email role').lean();
 
-    if (!user || (user as any).role !== 'ADMIN') {
+    if (!user || user.email !== authUser.email || !isContentRole(user.role) || (adminOnly && user.role !== 'ADMIN')) {
         return {
             user: null,
-            error: NextResponse.json({ error: "Admin access required" }, { status: 403 }),
+            role: null,
+            error: NextResponse.json({ error: adminOnly ? 'Admin access required' : 'Content review access required' }, { status: 403 }),
         };
     }
 
-    return { user: authUser, error: null };
+    return { user: authUser, role: user.role, error: null };
+}
+
+export function requireAdmin(): Promise<ContentAuthorization> {
+    return requireContentReviewer(true);
 }

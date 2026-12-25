@@ -3,7 +3,7 @@
  * S3-compatible storage for question/option images
  */
 
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 
 // Initialize R2 client
 const r2Client = new S3Client({
@@ -85,6 +85,30 @@ export async function deleteImage(key: string): Promise<boolean> {
         console.error('R2 delete error:', error);
         return false;
     }
+}
+
+export async function deleteUserAvatars(userId: string, currentAvatar?: string) {
+    if (!/^[a-f\d]{24}$/i.test(userId)) throw new Error('Invalid avatar owner');
+    const prefix = 'avatars/avatar_' + userId + '_';
+    const configured = Boolean(process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY);
+    if (!configured) {
+        if (currentAvatar?.includes('/' + prefix)) throw new Error('Avatar storage is unavailable');
+        return;
+    }
+    let token: string | undefined;
+    do {
+        const page = await r2Client.send(new ListObjectsV2Command({
+            Bucket: BUCKET_NAME,
+            Prefix: prefix,
+            ContinuationToken: token,
+        }));
+        const objects = (page.Contents || []).flatMap(object => object.Key?.startsWith(prefix) ? [{ Key: object.Key }] : []);
+        if (objects.length) {
+            const deletion = await r2Client.send(new DeleteObjectsCommand({ Bucket: BUCKET_NAME, Delete: { Objects: objects, Quiet: true } }));
+            if (deletion.Errors?.length) throw new Error('Avatar storage cleanup could not finish');
+        }
+        token = page.NextContinuationToken;
+    } while (token);
 }
 
 /**

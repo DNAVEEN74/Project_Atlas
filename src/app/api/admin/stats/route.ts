@@ -1,20 +1,21 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/core/db/connect';
 import Question from '@/core/models/Question';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentReviewer } from '@/lib/auth';
+import { publishedQuestions } from '@/lib/published';
 
 export async function GET() {
     try {
-        const { error: authError } = await requireAdmin();
+        const { error: authError } = await requireContentReviewer();
         if (authError) return authError;
 
         await dbConnect();
 
         const [total, live, needsReview, needsImageReview] = await Promise.all([
             Question.countDocuments({}),
-            Question.countDocuments({ is_live: true }),
-            Question.countDocuments({ needs_review: true }),
-            Question.countDocuments({ needs_image_review: true }),
+            Question.countDocuments(publishedQuestions),
+            Question.countDocuments({ needs_review: true, archived_at: null }),
+            Question.countDocuments({ needs_image_review: true, archived_at: null }),
         ]);
 
         return NextResponse.json({

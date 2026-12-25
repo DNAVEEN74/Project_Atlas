@@ -11,6 +11,7 @@ test('practice and sprint transactions against an isolated replica set', async t
     process.env.JWT_SECRET = randomUUID();
     const replica = await MongoMemoryReplSet.create({
         binary: { downloadDir: path.resolve(__dirname, '../node_modules/.cache/mongodb') },
+        instanceOpts: [{ launchTimeout: 90000 }],
         replSet: { count: 1, ip: '127.0.0.1' },
     });
     t.after(async () => {
@@ -65,5 +66,48 @@ test('practice and sprint transactions against an isolated replica set', async t
         assert.equal(final.stats.correct, 1);
         assert.equal(final.stats.incorrect, 1);
         assert.equal(await Attempt.countDocuments({session_id:sprint.id}), 2);
+    });
+    const services = require('./load-ts.cjs')({
+        '@/lib/auth': {
+            getCurrentUser: async () => ({ userId: user.id }),
+            requireAdmin: async () => ({ user: { userId: user.id }, error: null }),
+        },
+        './r2': { deleteUserAvatars: async () => {} },
+    });
+    const post = body => new Request('http://localhost/', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    await t.test('preview is read-only and repeated synthetic imports create one unpublished draft', async () => {
+        const { POST } = services('src/app/api/admin/questions/import/route.ts');
+        const questions = [{ ...first.toObject(), text: 'Synthetic draft', is_live: true, needs_review: false }];
+        const preview = await POST(post(questions));
+        assert.equal((await preview.json()).eligible, 1);
+        assert.equal(await Question.countDocuments(), 3);
+        for (const expected of [1, 0]) {
+            const result = await POST(post({ mode: 'import', questions }));
+            assert.equal((await result.json()).created, expected);
+        }
+        const draft = await Question.findOne({text:'Synthetic draft'});
+        assert.equal(draft.is_live, false);
+        assert.equal(draft.needs_review, true);
+        assert.equal(draft.question_number, 4);
+    });
+    await t.test('notes, export and transactional deletion stay scoped to the current account', async () => {
+        const { POST } = services('src/app/api/study/route.ts');
+        const { accountExport, deleteAccount } = services('src/lib/account.ts');
+        const Study = services('src/core/models/StudyQuestion.ts').default;
+        const other = new mongoose.Types.ObjectId();
+        await Study.create({ user_id: other, question_id: first.id, note: 'Private' });
+        const response = await POST(post({action:'note', questionId:first.id, note:'Revisit this'}));
+        assert.equal(response.status, 200);
+        const data = await accountExport(user.id);
+        assert.equal(data.profile.password_hash, undefined);
+        assert.deepEqual(data.study.map(entry => entry.note), ['Revisit this']);
+        await deleteAccount(user);
+        for (const model of [Study, Attempt, Session, Daily]) {
+            assert.equal(await model.countDocuments({user_id:user.id}), 0);
+        }
+        assert.equal(await User.findById(user.id), null);
+        assert.equal(await Study.countDocuments({user_id:other}), 1);
     });
 });

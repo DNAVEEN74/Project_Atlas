@@ -42,8 +42,8 @@ test('OTP verification issues an HttpOnly proof cookie, binds email and prevents
 });
 test('anonymous image uploads are rejected before storage is called', async () => {
     let uploaded = false;
-    const { POST } = loader({ '@/lib/auth': { requireAdmin: async () => ({ error: new Response('', { status: 401 }) }) },
-        '@/lib/rate-limit': {}, '@/lib/r2': { uploadImage: () => { uploaded = true; } },
+    const { POST } = loader({ '@/lib/auth': { requireContentReviewer: async () => ({ error: new Response('', { status: 401 }) }) },
+        '@/lib/rate-limit': {}, '@/core/models/Question': {}, '@/lib/question-media': { storeQuestionMedia: () => { uploaded = true; } },
     })('src/app/api/upload/route.ts');
     assert.equal((await POST(post({}))).status, 401); assert.equal(uploaded, false);
 });

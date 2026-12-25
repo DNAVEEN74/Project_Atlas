@@ -4,6 +4,7 @@ import User from "@/core/models/User";
 import Question from "@/core/models/Question";
 import { getCurrentUser } from "@/lib/auth";
 import { validateUserStreak } from "@/lib/streak";
+import { practiceQuestions } from '@/lib/practice-catalog';
 
 import DailyActivity from "@/core/models/DailyActivity";
 
@@ -44,7 +45,7 @@ export async function GET() {
             if (!user.profile?.username) {
                 const baseUsername = user.email.split('@')[0];
                 const uniqueSuffix = Math.floor(Math.random() * 10000);
-                if (!user.profile) user.profile = { name: 'User' } as any;
+                if (!user.profile) user.profile = { name: 'User', username: '' };
                 user.profile.username = `${baseUsername}${uniqueSuffix}`;
                 userModified = true;
             }
@@ -64,15 +65,16 @@ export async function GET() {
             );
         }
 
-        const totalQuestions = await Question.countDocuments({ is_live: true });
+        const totalQuestions = await Question.countDocuments(practiceQuestions);
 
         return NextResponse.json({
             user: {
-                id: (userLean as any)._id,
-                email: (userLean as any).email,
-                name: (userLean as any).profile?.name,
-                username: (userLean as any).profile?.username,
-                avatar_url: (userLean as any).profile?.avatar_url,
+                id: userLean._id,
+                email: userLean.email,
+                name: userLean.profile?.name,
+                role: userLean.role ?? 'USER',
+                username: userLean.profile?.username,
+                avatar_url: userLean.profile?.avatar_url,
 
                 // Computed Heatmap from DailyActivity
                 heatmap: dailyActivities.map(activity => {
@@ -91,17 +93,17 @@ export async function GET() {
                 }),
 
                 // Stats
-                totalSolved: (userLean as any).stats?.total_solved || 0,
-                totalCorrect: (userLean as any).stats?.total_correct || 0,
-                streak: (userLean as any).stats?.current_streak || 0,
-                maxStreak: (userLean as any).stats?.max_streak || 0,
-                lastActive: (userLean as any).stats?.last_active_date,
+                totalSolved: userLean.stats?.total_solved || 0,
+                totalCorrect: userLean.stats?.total_correct || 0,
+                streak: userLean.stats?.current_streak || 0,
+                maxStreak: userLean.stats?.max_streak || 0,
 
                 // Config/Prefs
-                dailyQuantGoal: (userLean as any).preferences?.daily_quant_goal || 5,
-                dailyReasoningGoal: (userLean as any).preferences?.daily_reasoning_goal || 5,
-                targetExam: (userLean as any).target_exam,
-                targetYear: (userLean as any).target_year,
+                lastActive: userLean.stats?.last_active_date,
+                dailyQuantGoal: userLean.preferences?.daily_quant_goal || 5,
+                dailyReasoningGoal: userLean.preferences?.daily_reasoning_goal || 5,
+                targetExam: userLean.target_exam,
+                targetYear: userLean.target_year,
                 totalQuestions
             },
         });

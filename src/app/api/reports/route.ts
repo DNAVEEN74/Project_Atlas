@@ -6,6 +6,7 @@ import User from '@/core/models/User';
 import { rateLimit } from '@/lib/rate-limit';
 import Report from "@/core/models/Report";
 import { getCurrentUser, requireAdmin } from "@/lib/auth";
+import { practiceQuestions } from '@/lib/practice-catalog';
 
 /**
  * POST /api/reports - Submit a question report
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
         const blocked = await rateLimit(`report:${authUser.userId}`, 20, 3_600_000);
         if (blocked) return blocked;
         if (!mongoose.isObjectIdOrHexString(questionId) || typeof reason !== 'string' || reason.length > 200 || (description !== undefined && (typeof description !== 'string' || description.length > 2000))) return NextResponse.json({ error: 'Invalid report' }, { status: 400 });
-        if (!await Question.exists({ _id: questionId, is_live: true })) return NextResponse.json({ error: 'Question not found' }, { status: 404 });
+        if (!await Question.exists({ ...practiceQuestions, _id: questionId })) return NextResponse.json({ error: 'Question not found' }, { status: 404 });
         const report = await Report.create({
             user_id: new mongoose.Types.ObjectId(authUser.userId),
             question_id: new mongoose.Types.ObjectId(questionId),
@@ -84,8 +85,7 @@ export async function GET(req: NextRequest) {
             const { error: authError } = await requireAdmin();
             if (authError) return authError;
 
-            const query: any = {};
-            if (status) query.status = status;
+            const query = status ? { status } : {};
 
             const reports = await Report.find(query)
                 .sort({ created_at: 1 })
