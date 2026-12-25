@@ -1,5 +1,7 @@
 'use client';
 
+import { trackProductEvent } from '@/lib/product-analytics';
+
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -68,6 +70,7 @@ export default function RegisterPage() {
       if (!response.ok) throw new Error(data.error || 'This code could not be verified.');
       const result = await register({ name: name.trim(), email: email.trim(), password });
       if (!result.success) throw new Error(result.error || 'Account creation failed. Please try again.');
+      trackProductEvent('Account Created');
       router.replace('/problems');
       router.refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Something went wrong. Please try again.'); }

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/core/db/connect";
 import GameScore from "@/core/models/GameScore";
@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 /**
  * GET /api/games/stats - History + best scores per game
  */
-export async function GET(req: NextRequest) {
+export async function GET() {
     try {
         const authUser = await getCurrentUser();
         if (!authUser) {
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
             .lean();
 
         // 2. Get best scores per game
-        const bestFn = GameScore.aggregate([
+        const bestFn = GameScore.aggregate<{ _id: string; bestScore: number; bestDate: Date; totalPlayed: number }>([
             { $match: { user_id: new mongoose.Types.ObjectId(authUser.userId) } },
             { $sort: { score: -1 } },
             {
@@ -42,14 +42,14 @@ export async function GET(req: NextRequest) {
         const [recent, best] = await Promise.all([recentFn, bestFn]);
 
         return NextResponse.json({
-            recent: recent.map((r: any) => ({
+            recent: recent.map(r => ({
                 id: r._id,
                 gameId: r.game_id,
                 score: r.score,
                 date: r.created_at,
                 difficulty: r.difficulty
             })),
-            best: best.map((b: any) => ({
+            best: best.map(b => ({
                 gameId: b._id,
                 highScore: b.bestScore,
                 date: b.bestDate,

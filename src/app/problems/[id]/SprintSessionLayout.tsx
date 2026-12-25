@@ -1,11 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import Image from 'next/image';
 import {
     TimerIcon,
-    CheckCircleOutlinedIcon,
     CloseIcon,
-    ZoomInOutlinedIcon,
-    ZoomOutOutlinedIcon,
-    BoltIcon,
 } from '@/components/icons';
 import { MathText } from '@/components/ui/MathText';
 import { QuestionContent } from '@/components/ui/QuestionContent';
@@ -32,7 +29,7 @@ interface QuestionData {
 interface SprintSessionLayoutProps {
     question: QuestionData;
     busy?: boolean;
-    session: any; // SprintSession type
+    session: { config: { time_limit_ms: number } };
     questionElapsed: number; // Time spent on current question
     timer: {
         elapsed: number;
@@ -213,10 +210,10 @@ export function SprintSessionLayout({
                                         </div>
                                         {option.image && (
                                             <div className="mt-3">
-                                                <img
+                                                <Image unoptimized width={480} height={320}
                                                     src={option.image}
                                                     alt="Option"
-                                                    className="max-h-32 rounded border border-neutral-700"
+                                                    className="h-auto w-auto max-h-32 max-w-full rounded border border-neutral-700 object-contain"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         setZoomedImage(option.image!);
@@ -249,6 +246,8 @@ export function SprintSessionLayout({
                                 </div>
                                 <div className="truncate text-sm text-neutral-200 font-medium">
                                     <MathText>{option.text}</MathText>
+                                    {option.image && <Image unoptimized src={option.image} alt={'Option ' + option.id + ' diagram'} width={480} height={320}
+                                        className="mt-1 h-auto max-h-24 w-auto max-w-full rounded object-contain" />}
                                 </div>
                             </button>
                         ))}
@@ -283,7 +282,7 @@ export function SprintSessionLayout({
                     <div className="bg-[#1a1a1a] border border-neutral-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
                         <h3 className="text-xl font-bold text-white mb-2">End Sprint?</h3>
                         <p className="text-neutral-400 text-sm mb-6">
-                            You've answered {currentQuestionIndex} of {totalQuestions} questions.
+                            You have answered {currentQuestionIndex} of {totalQuestions} questions.
                             Unanswered questions will be marked as skipped.
                         </p>
                         <div className="flex gap-3">
@@ -317,10 +316,10 @@ export function SprintSessionLayout({
                     }}
                 >
                     <div className="fixed inset-0 flex items-center justify-center overflow-auto p-4">
-                        <img
+                        <Image unoptimized width={900} height={640}
                             src={zoomedImage}
                             alt="Zoomed Content"
-                            className="max-w-none transition-transform duration-200 ease-out rounded-lg"
+                            className="h-auto w-auto max-w-none transition-transform duration-200 ease-out rounded-lg"
                             style={{
                                 transform: `scale(${zoomLevel})`,
                                 maxHeight: zoomLevel > 1 ? 'none' : '90vh',

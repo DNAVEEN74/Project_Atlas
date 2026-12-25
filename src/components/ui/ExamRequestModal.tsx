@@ -18,7 +18,7 @@ interface ExamRequestModalProps {
     initialExam: string;
 }
 
-export function ExamRequestModal({ isOpen, onClose, initialExam }: ExamRequestModalProps) {
+export function ExamRequestModal({ isOpen, initialExam }: ExamRequestModalProps) {
     const router = useRouter();
     const { success } = useToast();
     const [email, setEmail] = useState('');
@@ -81,13 +81,13 @@ export function ExamRequestModal({ isOpen, onClose, initialExam }: ExamRequestMo
 
                         <h2 className="text-3xl font-bold text-white mb-4">Coming Soon!</h2>
                         <p className="text-neutral-400 text-base leading-relaxed">
-                            We're currently focusing on <strong className="text-amber-500">SSC CGL</strong> to ensure the highest quality content.
+                            We&apos;re currently focusing on <strong className="text-amber-500">SSC CGL</strong> to ensure the highest quality content.
                         </p>
                     </div>
 
                     <div className="z-10 mt-auto">
                         <p className="text-neutral-500 text-sm leading-relaxed border-t border-neutral-800 pt-6">
-                            Tell us what you're preparing for, and we'll prioritize it in our roadmap.
+                            Tell us what you&apos;re preparing for, and we&apos;ll prioritize it in our roadmap.
                         </p>
                     </div>
                 </div>
@@ -103,7 +103,7 @@ export function ExamRequestModal({ isOpen, onClose, initialExam }: ExamRequestMo
 
                     <div className="mb-6">
                         <h3 className="text-xl font-semibold text-white mb-1">Get Notified</h3>
-                        <p className="text-neutral-500 text-sm">We'll let you know when your exam is available.</p>
+                        <p className="text-neutral-500 text-sm">We&apos;ll let you know when your exam is available.</p>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-5">

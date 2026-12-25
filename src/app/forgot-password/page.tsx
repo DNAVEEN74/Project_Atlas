@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
                                     </div>
                                     <h1 className="text-2xl font-bold mb-2">Forgot Password?</h1>
                                     <p className="text-neutral-400 text-sm">
-                                        No worries! Enter your email and we'll send you a reset link.
+                                        No worries! Enter your email and we&apos;ll send you a reset link.
                                     </p>
                                 </div>
 
@@ -102,9 +102,9 @@ export default function ForgotPasswordPage() {
                                 <CheckCircle className="w-14 h-14 text-emerald-400 mx-auto mb-4" />
                                 <h2 className="text-xl font-bold mb-2">Check Your Inbox</h2>
                                 <p className="text-neutral-400 text-sm mb-6">
-                                    If <span className="text-white font-medium">{email}</span> is registered, we've sent a password reset link. It expires in <strong className="text-amber-500">15 minutes</strong>.
+                                    If <span className="text-white font-medium">{email}</span> is registered, we&apos;ve sent a password reset link. It expires in <strong className="text-amber-500">15 minutes</strong>.
                                 </p>
-                                <p className="text-neutral-500 text-xs mb-4">Didn't receive it? Check your spam folder.</p>
+                                <p className="text-neutral-500 text-xs mb-4">Didn&apos;t receive it? Check your spam folder.</p>
                                 <button
                                     onClick={() => setIsSent(false)}
                                     className="text-sm text-amber-500 hover:underline"

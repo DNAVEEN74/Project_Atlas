@@ -34,13 +34,10 @@ const colors = { CORRECT: 'text-emerald-300', INCORRECT: 'text-red-300', SKIPPED
 const panel = 'rounded-2xl border border-white/10 bg-[#141414] p-4 sm:p-6';
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/10 disabled:opacity-40';
 
-export default function SprintReviewPage({ params }: { params: Promise<{ id: string }> }) {
+export default function SprintReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ question?: string | string[] }> }) {
     const { id } = use(params);
-    const [initialQuestion, setInitialQuestion] = useState<string>();
-    useEffect(() => {
-        const question = new URLSearchParams(window.location.search).get('question');
-        if (question) setInitialQuestion(question);
-    }, []);
+    const { question } = use(searchParams);
+    const initialQuestion = typeof question === 'string' ? question : undefined;
     return <Review id={id} key={initialQuestion ?? id} initialQuestion={initialQuestion} />;
 }
 

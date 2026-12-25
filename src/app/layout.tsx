@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from 'react';
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Providers } from "./_providers/providers";
 import { CookieConsent } from '@/components/ui/CookieConsent';
+import { AnalyticsPageviews } from '@/components/ui/AnalyticsPageviews';
+import { analyticsEnabled } from '@/lib/product-analytics';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://prepleague.in';
 
@@ -111,7 +114,12 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <Providers>
           {children}
-          <CookieConsent />
+          {analyticsEnabled && (
+            <>
+              <CookieConsent />
+              <Suspense fallback={null}><AnalyticsPageviews /></Suspense>
+            </>
+          )}
         </Providers>
       </body>
     </html>

@@ -1,5 +1,7 @@
 'use client';
 
+import { trackProductEvent } from '@/lib/product-analytics';
+
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -181,6 +183,7 @@ export default function ProblemClient({ question }: { question: PracticeQuestion
             timeMs: submission.current.timeMs, hintToken, solutionToken: previousSolutionToken, retry,
         });
         if (result) {
+            trackProductEvent('Practice Answer Submitted');
             setAttempt(result.attempt);
             if (!userId) saveGuestProgress(question.id, result.attempt);
         }

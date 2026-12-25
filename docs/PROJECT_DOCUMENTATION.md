@@ -1150,34 +1150,22 @@ Final Score: baseScore × difficultyMultiplier
 ### 10.1 Question Import Pipeline
 
 ```
-1. PDF Collection: SSC CGL papers downloaded (2018-2024)
-2. Extraction: Python scripts + Tesseract.js OCR extract questions from PDFs
-   └── scripts/batch_extract_*.py — bulk extraction
-   └── scripts/import_to_mongodb.py — database insertion
-3. Import: Questions inserted with is_live: false, needs_review: true
-4. Review: Admin (/admin/review) reviews each question:
-   └── Verifies text accuracy
-   └── Adds missing images (uploaded to R2)
-   └── Corrects options/answers
-   └── Sets is_live: true when verified
-5. Live: Question appears in the platform for users
+1. Verification reads the answer markers in the supplied SSC CGL papers (2019–2024).
+2. Classification assigns provisional topics, patterns, and difficulty levels.
+3. An admin previews a yearly JSON file at /admin/import and creates drafts.
+4. An admin or content reviewer checks the prompt, options, and answer at /admin/review.
+5. An admin approves and publishes, archives, or restores individual questions.
 ```
+
+See the [review bundle instructions](../Jsons/questions/verified/README.md) for the offline viewer, image files, and verification commands.
 
 ### 10.2 Admin Review Page
 
-The admin review page (`/admin/review`) provides:
-- Queue of questions with `needs_review: true`
-- Filter by verification status, batch, subject
-- Inline editing of question text, options, answer
-- Image upload for questions and options (via R2)
-- OCR modal for extracting text from images
-- Toggle `is_live` and `needs_review` flags
+The review page (`/admin/review`) lists drafts, published questions, and archived questions. Reviewers can edit question text, choices, answers, classifications, and image references. The source fields show the PDF filename, question ID, and answer marker when available.
 
 ### 10.3 Admin Access Control
 
-**Current state:** No role-based protection. The route is behind general auth middleware only.
-
-**Planned:** Block the `/admin/*` routes for non-admin users before launch using role checks.
+The admin screens and their APIs check the signed-in user's role in the database. `CONTENT_REVIEWER` can view the queue and edit drafts. `ADMIN` can also import drafts, approve and publish, archive, restore, and manage reports.
 
 ---
 

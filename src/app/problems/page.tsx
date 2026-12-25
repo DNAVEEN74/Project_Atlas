@@ -54,7 +54,7 @@ function CatalogContent() {
         if (key === 'section') query.delete('pattern');
         query.delete(key);
         values.filter(Boolean).forEach(value => query.append(key, value));
-        if (query.toString() === queryKey && params.toString() === queryKey) {
+        if (query.toString() === queryKey) {
             setLoading(false);
             return;
         }
@@ -126,7 +126,7 @@ function CatalogContent() {
                     : !catalog?.data.length ? <p className="rounded-xl border border-border p-6 text-sm text-muted-foreground">No questions match these filters.</p>
                     : <ol className="space-y-2 sm:space-y-0 sm:divide-y sm:divide-border sm:overflow-hidden sm:rounded-xl sm:border sm:border-border">
                         {catalog.data.map(item => {
-                            const guest = user ? null : guestProgress(item.id);
+                            const guest = user || authLoading ? null : guestProgress(item.id);
                             const status = guest === 'skipped' ? 'skipped' : guest ? guest.is_correct ? 'correct' : 'wrong' : item.status;
                             return <li key={item.id}>
                                 <Link href={'/problems/' + item.slug + '?' + linkParams.toString()} className="group grid min-h-20 grid-cols-[1fr_auto] gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-4 py-3 hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500 sm:grid-cols-[4rem_minmax(0,1fr)_8rem_6rem_4rem_2.5rem] sm:items-center sm:rounded-none sm:border-0">

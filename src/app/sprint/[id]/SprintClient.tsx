@@ -6,14 +6,28 @@ import { useRouter } from 'next/navigation';
 import { SprintSessionLayout } from '../../problems/[id]/SprintSessionLayout';
 import { useToast } from '@/contexts/ToastContext';
 
-interface SprintClientProps {
-    session: any;
-    questions: any[];
-    initialAttempts: any[];
-    userId: string;
+export interface QuickPracticeQuestion {
+    id: string;
+    text: string;
+    image?: string;
+    options: { id: string; text: string; image?: string }[];
+    subject: 'QUANT' | 'REASONING';
+    difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+    pattern: string;
 }
 
-export default function SprintClient({ session, questions, initialAttempts, userId }: SprintClientProps) {
+interface SprintClientProps {
+    session: {
+        _id: string;
+        current_index: number;
+        started_at: string;
+        expired: boolean;
+        config: { time_limit_ms: number };
+    };
+    questions: QuickPracticeQuestion[];
+}
+
+export default function SprintClient({ session, questions }: SprintClientProps) {
     const router = useRouter();
     const { error: showError } = useToast();
 
@@ -27,14 +41,14 @@ export default function SprintClient({ session, questions, initialAttempts, user
 
     // Timer State
     // Calculate remaining time based on started_at and time_limit_ms
-    const calculateTimeState = () => {
+    const calculateTimeState = useCallback(() => {
         const now = Date.now();
         const startTime = new Date(session.started_at).getTime();
         const elapsed = Math.floor((now - startTime) / 1000); // seconds
         const totalAllowed = Math.floor(session.config.time_limit_ms / 1000); // seconds
         const remaining = Math.max(0, totalAllowed - elapsed);
         return { elapsed, totalAllowed, remaining };
-    };
+    }, [session.started_at, session.config.time_limit_ms]);
 
     const [timer, setTimer] = useState(calculateTimeState());
     const [questionElapsed, setQuestionElapsed] = useState(0);
@@ -52,25 +66,6 @@ export default function SprintClient({ session, questions, initialAttempts, user
         setQuestionElapsed(0); // Reset visual timer immediately
         setSelectedOption(null);
     }, [currentIndex]);
-
-    // Timer Effect
-    useEffect(() => {
-        const interval = setInterval(() => {
-            const nextTimer = calculateTimeState();
-            setTimer(nextTimer);
-
-            // Update question elapsed time
-            setQuestionElapsed(Math.floor((Date.now() - questionStartTime.current) / 1000));
-
-            if (timed && nextTimer.remaining <= 0 && !session.expired) {
-                // Timeout logic handled by API call in handleTimeout
-                clearInterval(interval);
-                handleTimeout();
-            }
-        }, 1000);
-
-        return () => clearInterval(interval);
-    }, []);
 
     const currentQuestion = questions[currentIndex];
 
@@ -92,7 +87,7 @@ export default function SprintClient({ session, questions, initialAttempts, user
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    question_id: currentQuestion._id || currentQuestion.id,
+                    question_id: currentQuestion.id,
                     question_order: currentIndex + 1,
                     selected_option: selectedOption,
                     time_ms: timeSpent
@@ -132,7 +127,7 @@ export default function SprintClient({ session, questions, initialAttempts, user
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    question_id: currentQuestion._id || currentQuestion.id,
+                    question_id: currentQuestion.id,
                     question_order: currentIndex + 1,
                     time_ms: timeSpent
                 })
@@ -158,7 +153,7 @@ export default function SprintClient({ session, questions, initialAttempts, user
         }
     };
 
-    const finish = async (action: 'complete' | 'timeout' | 'abandon') => {
+    const finish = useCallback(async (action: 'complete' | 'timeout' | 'abandon') => {
         setFinishError(false);
         try {
             const res = await fetch(`/api/sprint/${session._id}/${action}`, { method: 'PUT' });
@@ -169,10 +164,23 @@ export default function SprintClient({ session, questions, initialAttempts, user
             setFinishError(true);
             showError(error instanceof Error ? error.message : 'Could not finish session. Please retry.');
         }
-    };
+    }, [router, session._id, showError]);
     const handleComplete = () => finish('complete');
     const handleAbandon = () => finish('abandon');
     const handleTimeout = () => finish('timeout');
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            const nextTimer = calculateTimeState();
+            setTimer(nextTimer);
+            setQuestionElapsed(Math.floor((Date.now() - questionStartTime.current) / 1000));
+            if (timed && nextTimer.remaining <= 0 && !session.expired) {
+                clearInterval(interval);
+                void finish('timeout');
+            }
+        }, 1000);
+        return () => clearInterval(interval);
+    }, [calculateTimeState, finish, timed, session.expired]);
 
     if (!currentQuestion || (timed && timer.remaining <= 0)) return (
         <main className="min-h-screen bg-[#0f0f0f] text-white grid place-content-center gap-4 text-center p-6">
@@ -184,13 +192,13 @@ export default function SprintClient({ session, questions, initialAttempts, user
 
     // Transform question for Layout
     const formattedQuestion = {
-        id: currentQuestion._id || currentQuestion.id,
+        id: currentQuestion.id,
         text: currentQuestion.text,
         image: currentQuestion.image,
         options: currentQuestion.options || [],
-        correct_option: currentQuestion.correct_option,
-        subject: currentQuestion.subject || session.config.subject,
-        difficulty: currentQuestion.difficulty || session.config.difficulty,
+        correct_option: '',
+        subject: currentQuestion.subject,
+        difficulty: currentQuestion.difficulty,
         pattern: currentQuestion.pattern,
         question_number: currentIndex + 1
     };

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import Footer from '@/components/Footer';
+import { AnalyticsPreferences } from '@/components/ui/CookieConsent';
 import { MenuIcon, CloseIcon } from '@/components/icons';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -51,7 +52,7 @@ export default function PrivacyPage() {
         { id: 'data-collection', label: 'Data Collection' },
         { id: 'data-usage', label: 'Data Usage' },
         { id: 'data-sharing', label: 'Data Sharing' },
-        { id: 'cookies', label: 'Cookies & Advertising' },
+        { id: 'cookies', label: 'Cookies & Analytics' },
         { id: 'security', label: 'Security Infrastructure' },
         { id: 'compliance', label: 'Legal Compliance' },
         { id: 'contact', label: 'Contact Privacy Team' },
@@ -270,35 +271,20 @@ export default function PrivacyPage() {
                         </section>
 
                         <section id="cookies" className="scroll-mt-32">
-                            <h2 className="text-2xl font-bold text-white mb-6 tracking-tight">4. Cookies & Advertising</h2>
-                            <p className="text-neutral-400 leading-relaxed text-base mb-8">We use cookies and similar tracking technologies to enhance your experience and serve relevant advertising.</p>
+                            <h2 className="text-2xl font-bold text-white mb-6 tracking-tight">4. Cookies &amp; Analytics</h2>
+                            <p className="text-neutral-400 leading-relaxed text-base mb-8">We use first-party cookies for essential site functions and to remember your analytics preference for 180 days.</p>
 
                             <ul className="flex flex-col m-0 p-2 list-none gap-2 bg-[#111111] border border-[#1f1f1f] rounded-[24px]">
                                 <li className="flex flex-col min-h-[72px] p-4 gap-2 hover:bg-[#1a1a1a] transition-colors rounded-[16px]">
                                     <div className="text-sm font-bold text-white uppercase tracking-widest">Essential Cookies</div>
                                     <div className="text-sm text-neutral-400 leading-relaxed">Required for core platform functions — authentication sessions, preferences, and security tokens. These cannot be disabled.</div>
                                 </li>
-                                <li className="flex flex-col min-h-[72px] p-4 gap-4 bg-amber-500/[0.02] border border-amber-500/10 transition-colors rounded-[16px]">
-                                    <div>
-                                      <div className="text-sm font-bold text-amber-500 uppercase tracking-widest mb-1">Advertising Cookies (Google AdSense)</div>
-                                      <div className="text-sm text-neutral-400 leading-relaxed">PrepLeague uses Google AdSense to display advertisements. Google uses cookies (including the DoubleClick cookie) to serve ads based on your prior visits.</div>
-                                    </div>
-                                    <div className="bg-[#0a0a0a] rounded-[16px] border border-[#1f1f1f] p-4">
-                                      <ul className="flex flex-col list-none m-0 p-0 gap-2">
-                                        <li className="flex items-start gap-3">
-                                          <span className="text-amber-500 font-black text-sm mt-0.5">·</span>
-                                          <span className="text-sm text-neutral-400">Google's use of advertising cookies enables it to serve ads based on your visit to PrepLeague.</span>
-                                        </li>
-                                        <li className="flex items-start gap-3">
-                                          <span className="text-amber-500 font-black text-sm mt-0.5">·</span>
-                                          <span className="text-sm text-neutral-400">You may <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" className="text-amber-500 hover:text-amber-400 underline underline-offset-2">opt out of personalised advertising</a> by visiting Google Ads Settings.</span>
-                                        </li>
-                                      </ul>
-                                    </div>
-                                </li>
                                 <li className="flex flex-col min-h-[72px] p-4 gap-2 hover:bg-[#1a1a1a] transition-colors rounded-[16px]">
-                                    <div className="text-sm font-bold text-white uppercase tracking-widest">Analytics Cookies</div>
-                                    <div className="text-sm text-neutral-400 leading-relaxed">Used to understand how visitors interact with the platform — page views, session lengths, and navigation paths. Data is aggregated and anonymised.</div>
+                                    <div className="text-sm font-bold text-white uppercase tracking-widest">Optional Analytics</div>
+                                    <div className="text-sm text-neutral-400 leading-relaxed">
+                                        If you opt in, Plausible measures page views and actions such as starting a sprint. It uses standard browser request information to count visits without analytics cookies. PrepLeague reports selected page paths and event names, with question and session identifiers removed. You can change your choice here at any time.
+                                    </div>
+                                    <AnalyticsPreferences />
                                 </li>
                             </ul>
                         </section>

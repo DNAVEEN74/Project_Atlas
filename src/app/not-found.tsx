@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
     HomeIcon,
     ExploreIcon,
-    ErrorIcon,
 } from '@/components/icons';
 import Image from 'next/image';
 
@@ -59,7 +58,7 @@ export default function NotFound() {
                     </h2>
                     <p className="text-neutral-500 text-lg leading-relaxed font-medium">
                         Even the brightest stars lose their way sometimes.
-                        Let's get you back on track.
+                        Let&apos;s get you back on track.
                     </p>
                 </div>
 

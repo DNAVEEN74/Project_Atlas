@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
 import { GameConfig, GameQuestion, Difficulty, DIFFICULTY_CONFIG } from './games-config';
 import { CloseIcon, SpeedIcon, BoltIcon, FlashIcon } from '@/components/icons';
 import { useAuth } from '@/contexts/AuthContext';
@@ -34,7 +34,6 @@ export function GameModal({ game, isOpen, onClose, onScoreUpdate }: GameModalPro
     const [showDifficultySelector, setShowDifficultySelector] = useState(true);
     const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('medium');
 
-    const timerRef = useRef<NodeJS.Timeout | null>(null);
     const gameStartTimeRef = useRef<number | null>(null);
     const TOTAL_QUESTIONS = 10;
     const hasSavedRef = useRef(false);
@@ -72,14 +71,6 @@ export function GameModal({ game, isOpen, onClose, onScoreUpdate }: GameModalPro
         }
     }, [gameOver, game, score, selectedDifficulty, onScoreUpdate, correctCount]);
 
-    // Reset state when game starts/restarts
-    useEffect(() => {
-        if (isOpen && !gameOver && questionsAnswered === 0) {
-            hasSavedRef.current = false;
-            setShowDifficultySelector(true);
-        }
-    }, [isOpen, gameOver, questionsAnswered]);
-
     const nextQuestion = useCallback(() => {
         if (questionsAnswered >= TOTAL_QUESTIONS) {
             setGameOver(true);
@@ -101,38 +92,8 @@ export function GameModal({ game, isOpen, onClose, onScoreUpdate }: GameModalPro
         }, 250);
     }, [game, questionsAnswered, selectedDifficulty]);
 
-    // Initialize first question after difficulty selection
-    useEffect(() => {
-        if (isOpen && !gameOver && !question && !showDifficultySelector) {
-            setQuestion(game.generateQuestion(selectedDifficulty));
-            setTimeLeft(DIFFICULTY_CONFIG[selectedDifficulty].timePerQuestion);
-            setTimeout(() => setIsEntering(false), 300);
-        }
-    }, [isOpen, gameOver, game, question, showDifficultySelector, selectedDifficulty]);
-
-    // Timer countdown
-    useEffect(() => {
-        if (!isOpen || showResult || isPaused || gameOver || isExiting) return;
-
-        timerRef.current = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    handleAnswer(-1);
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-
-        return () => {
-            if (timerRef.current) clearInterval(timerRef.current);
-        };
-    }, [isOpen, showResult, isPaused, gameOver, isExiting]);
-
     const handleAnswer = useCallback((index: number) => {
         if (showResult || gameOver || isExiting) return;
-
-        if (timerRef.current) clearInterval(timerRef.current);
 
         setSelectedIndex(index);
         setShowResult(true);
@@ -161,27 +122,18 @@ export function GameModal({ game, isOpen, onClose, onScoreUpdate }: GameModalPro
                 nextQuestion();
             }
         }, delay);
-    }, [showResult, question, streak, questionsAnswered, nextQuestion, gameOver, isExiting]);
+    }, [showResult, question, timeLeft, streak, questionsAnswered, nextQuestion, gameOver, isExiting]);
 
-    // Keyboard controls
+    // Timer countdown
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen || !question || showResult || isPaused || gameOver || isExiting || timeLeft === 0) return;
+        const timer = setTimeout(() => {
+            setTimeLeft(timeLeft - 1);
+            if (timeLeft === 1) handleAnswer(-1);
+        }, 1000);
 
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                if (showExitConfirm) resumeGame(); // Esc closes confirm if open
-                else handleClose();
-            } else if (!showResult && !gameOver && !isExiting && !isPaused && !showExitConfirm) {
-                if (e.key === '1') handleAnswer(0);
-                else if (e.key === '2') handleAnswer(1);
-                else if (e.key === '3') handleAnswer(2);
-                else if (e.key === '4') handleAnswer(3);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, showResult, gameOver, isExiting, handleAnswer, showExitConfirm, isPaused]);
+        return () => clearTimeout(timer);
+    }, [isOpen, question, showResult, isPaused, gameOver, isExiting, timeLeft, handleAnswer]);
 
     const resetGame = () => {
         setScore(0);
@@ -225,6 +177,25 @@ export function GameModal({ game, isOpen, onClose, onScoreUpdate }: GameModalPro
         setShowExitConfirm(false);
         setIsPaused(false);
     };
+
+    const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+            if (showExitConfirm) resumeGame();
+            else handleClose();
+        } else if (!showResult && !gameOver && !isExiting && !isPaused && !showExitConfirm) {
+            if (event.key === '1') handleAnswer(0);
+            else if (event.key === '2') handleAnswer(1);
+            else if (event.key === '3') handleAnswer(2);
+            else if (event.key === '4') handleAnswer(3);
+        }
+    });
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const listener = (event: KeyboardEvent) => handleShortcut(event);
+        window.addEventListener('keydown', listener);
+        return () => window.removeEventListener('keydown', listener);
+    }, [isOpen]);
 
     if (!isOpen) return null;
 
@@ -297,8 +268,12 @@ export function GameModal({ game, isOpen, onClose, onScoreUpdate }: GameModalPro
                     {/* Start Button */}
                     <button
                         onClick={() => {
+                            hasSavedRef.current = false;
                             setShowDifficultySelector(false);
                             gameStartTimeRef.current = Date.now();
+                            setQuestion(game.generateQuestion(selectedDifficulty));
+                            setTimeLeft(DIFFICULTY_CONFIG[selectedDifficulty].timePerQuestion);
+                            setTimeout(() => setIsEntering(false), 300);
                         }}
                         className="px-12 py-4 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold text-lg rounded-full shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
                     >
@@ -345,9 +320,9 @@ export function GameModal({ game, isOpen, onClose, onScoreUpdate }: GameModalPro
                         {[...Array(20)].map((_, i) => (
                             <div key={i} className="absolute w-2 h-2 bg-amber-400 rounded-full animate-pulse"
                                 style={{
-                                    top: `${Math.random() * 100}%`,
-                                    left: `${Math.random() * 100}%`,
-                                    animationDelay: `${Math.random() * 2}s`,
+                                    top: `${(13 + i * 37) % 100}%`,
+                                    left: `${(29 + i * 61) % 100}%`,
+                                    animationDelay: `${(i * 0.17) % 2}s`,
                                     opacity: 0.6
                                 }}
                             />
@@ -452,7 +427,7 @@ export function GameModal({ game, isOpen, onClose, onScoreUpdate }: GameModalPro
 
                             <p className="text-neutral-400 text-lg mb-10 leading-relaxed font-medium px-4">
                                 {streak > 2
-                                    ? <span>You're on a <span className="text-orange-400 font-bold">{streak}-streak</span>! 🔥<br />Walking away now breaks your rhythm.</span>
+                                    ? <span>You&apos;re on a <span className="text-orange-400 font-bold">{streak}-streak</span>! 🔥<br />Walking away now breaks your rhythm.</span>
                                     : "You're doing great. Consistency is the definition of mastery. Finish this round?"
                                 }
                             </p>

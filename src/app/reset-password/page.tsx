@@ -75,7 +75,7 @@ function ResetPasswordForm() {
                                     <Lock className="w-6 h-6 text-amber-500" />
                                 </div>
                                 <h1 className="text-2xl font-bold mb-2">Set New Password</h1>
-                                <p className="text-neutral-400 text-sm">Choose a strong password you haven't used before.</p>
+                                <p className="text-neutral-400 text-sm">Choose a strong password you haven&apos;t used before.</p>
                             </div>
 
                             <form onSubmit={handleSubmit} className="space-y-5">

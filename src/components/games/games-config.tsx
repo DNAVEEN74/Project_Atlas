@@ -463,7 +463,7 @@ const additionSprintGame: GameConfig = {
         const range = { easy: { min: 10, max: 99 }, medium: { min: 50, max: 500 }, hard: { min: 100, max: 999 } }[difficulty];
         const A = randomInt(range.min, range.max); const B = randomInt(range.min, range.max);
         const correct = A + B;
-        const wrongs = new Set<number>(); while (wrongs.size < 3) { let w = correct + randomInt(-20, 20); if (w !== correct && w > 0) wrongs.add(w); }
+        const wrongs = new Set<number>(); while (wrongs.size < 3) { const w = correct + randomInt(-20, 20); if (w !== correct && w > 0) wrongs.add(w); }
         const options = shuffle([correct, ...Array.from(wrongs)].map(String));
         return { question: `${A} + ${B} = ?`, options, correctIndex: options.indexOf(String(correct)) };
     }
@@ -480,7 +480,7 @@ const subtractionSprintGame: GameConfig = {
         const range = { easy: { min: 20, max: 99 }, medium: { min: 100, max: 500 }, hard: { min: 200, max: 999 } }[difficulty];
         const A = randomInt(range.min, range.max); const B = randomInt(Math.floor(range.min / 2), A - 10);
         const correct = A - B;
-        const wrongs = new Set<number>(); while (wrongs.size < 3) { let w = correct + randomInt(-20, 20); if (w !== correct && w > 0) wrongs.add(w); }
+        const wrongs = new Set<number>(); while (wrongs.size < 3) { const w = correct + randomInt(-20, 20); if (w !== correct && w > 0) wrongs.add(w); }
         const options = shuffle([correct, ...Array.from(wrongs)].map(String));
         return { question: `${A} - ${B} = ?`, options, correctIndex: options.indexOf(String(correct)) };
     }

@@ -1,5 +1,7 @@
 'use client';
 
+import { trackProductEvent } from '@/lib/product-analytics';
+
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -149,6 +151,7 @@ function SprintSetup() {
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Could not start sprint.');
+            trackProductEvent('Sprint Started');
             router.push(`/sprint/${data.sessionId}`);
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : 'Could not start sprint.');

@@ -191,7 +191,7 @@ export default function TermsPage() {
 
                     <div className="space-y-16">
                         <p className="text-base text-neutral-400 leading-relaxed font-medium">
-                            Welcome to PrepLeague. These Terms of Service ("Terms") govern your use of our platform at prepleague.com. By creating an account or accessing our services, you agree to be bound by these terms.
+                            Welcome to PrepLeague. These Terms of Service (&quot;Terms&quot;) govern your use of our platform at prepleague.com. By creating an account or accessing our services, you agree to be bound by these terms.
                         </p>
 
                         <section id="agreement" className="scroll-mt-32">
@@ -286,7 +286,7 @@ export default function TermsPage() {
                                         <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center mt-0.5">
                                             <span className="w-1.5 h-1.5 rounded-full bg-red-500/50" />
                                         </div>
-                                        <div className="flex-1 text-sm font-medium text-neutral-300 leading-relaxed">Reverse engineering the "Engine" logic</div>
+                                        <div className="flex-1 text-sm font-medium text-neutral-300 leading-relaxed">Reverse engineering the &quot;Engine&quot; logic</div>
                                     </li>
                                     <li className="flex items-start min-h-[56px] py-3 px-4 gap-4 hover:bg-red-500/5 transition-colors rounded-[16px]">
                                         <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center mt-0.5">

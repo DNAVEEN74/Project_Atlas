@@ -133,25 +133,25 @@ import {
     Megaphone,
     PenTool,
     Circle,
-    ExternalLink
+    type LucideIcon,
 } from 'lucide-react';
 import React from 'react';
 
 // Compatibility Layer for MUI 'sx' prop
 interface IconProps extends React.SVGProps<SVGSVGElement> {
-    sx?: { fontSize?: string | number; color?: string;[key: string]: any };
+    sx?: React.CSSProperties;
     size?: string | number;
 }
 
-const createIcon = (IconComponent: any) => {
-    return ({ sx, className, size, ...props }: IconProps) => {
+const createIcon = (IconComponent: LucideIcon) => {
+    return function Icon({ sx, className, size, ...props }: IconProps) {
         // Map MUI fontSize to Lucide size or width/height
         // MUI default is 24px (1.5rem)
         // Lucide default is 24px
 
-        let finalSize = size;
-        let finalClass = className || "";
-        let style = props.style || {};
+        const finalSize = size;
+        const finalClass = className || "";
+        const style = props.style || {};
 
         if (sx) {
             if (sx.fontSize) {

@@ -1,5 +1,7 @@
 'use client';
 
+import { trackProductEvent } from '@/lib/product-analytics';
+
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Flag, Grid3X3, Timer, X } from 'lucide-react';
@@ -84,7 +86,9 @@ export default function SprintPlayer({ initial }: { initial: SprintPlayerState }
         finishing.current = true;
         fetch(`/api/sprint/${initial.id}/timeout`, { method: 'PUT' })
             .then(async response => {
-                if (!response.ok) throw new Error((await response.json()).error || 'Could not finish the sprint.');
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not finish the sprint.');
+                if (data.status === 'COMPLETED') trackProductEvent('Sprint Completed');
                 router.replace(`/sprint/${initial.id}/summary`);
             })
             .catch((reason: Error) => {
@@ -140,6 +144,7 @@ export default function SprintPlayer({ initial }: { initial: SprintPlayerState }
             const response = await fetch(`/api/sprint/${initial.id}/${action}`, { method: 'PUT' });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Could not finish the sprint.');
+            if (data.status === 'COMPLETED') trackProductEvent('Sprint Completed');
             router.replace(`/sprint/${initial.id}/summary`);
         } catch (reason) {
             finishing.current = false;
