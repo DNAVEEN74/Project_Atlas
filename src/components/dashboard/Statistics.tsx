@@ -4,7 +4,7 @@
 import React from 'react';
 
 interface StatisticsProps {
-    accuracy: number;     // 0-1
+    accuracy: number | null;
     total_solved: number;
     streak: number;
     max_streak: number;
@@ -21,13 +21,16 @@ const Statistics: React.FC<StatisticsProps> = ({
     className
 }) => {
     // Dynamic Color Logic
-    const getAccuracyColor = (acc: number) => acc >= 0.9 ? 'text-[#6DD58C]' : 'text-[#FFB4AB]';
+    const getAccuracyColor = (acc: number | null) => {
+        if (acc === null) return 'text-[#938F99]';
+        return acc >= 0.9 ? 'text-[#6DD58C]' : 'text-[#FFB4AB]';
+    };
     const getStreakColor = (s: number) => s > 0 ? 'text-[#FFB951]' : 'text-[#938F99]';
 
     const stats = [
         {
             label: "Accuracy",
-            value: `${Math.round(accuracy * 100)}%`,
+            value: accuracy === null ? '—' : `${Math.round(accuracy * 100)}%`,
             subtext: "Goal: 90%",
             color: getAccuracyColor(accuracy),
             bg: "bg-[#141414]",

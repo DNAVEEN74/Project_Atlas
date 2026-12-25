@@ -15,8 +15,8 @@ interface TopicStat {
     total: number;
     correct: number;
     accuracy: number;
-    avg_time_ms: number;
     pacing_category?: string;
+    recommended?: boolean;
 }
 
 interface TopicPerformanceProps {
@@ -58,7 +58,7 @@ const TopicPerformance: React.FC<TopicPerformanceProps> = ({ stats, className, s
                     </div>
                 ) : (
                     displayTopics.map((topic) => (
-                        <div key={topic.pattern}>
+                        <div key={`${topic.subject}:${topic.pattern}`}>
                             <div className="flex justify-between items-center mb-1.5 gap-2">
                                 <div className="text-sm font-medium text-[#E6E1E5] flex items-center gap-2 flex-1 min-w-0" title={topic.display_name}>
                                     <span className="truncate">{topic.display_name}</span>
@@ -80,6 +80,9 @@ const TopicPerformance: React.FC<TopicPerformanceProps> = ({ stats, className, s
                                 <span className={`text-sm font-bold ${getAccuracyColor(topic.accuracy, topic.total)}`}>
                                     {Math.round(topic.accuracy * 100)}%
                                 </span>
+                                {topic.recommended && <Link href={`/problems?subject=${encodeURIComponent(topic.subject)}&pattern=${encodeURIComponent(topic.pattern)}`} className="ml-auto text-xs font-medium text-[#FFB951] hover:text-[#FFDE9C]">
+                                    Practice <span className="sr-only">{topic.display_name}</span> →
+                                </Link>}
                             </div>
 
                             {/* Progress Bar */}

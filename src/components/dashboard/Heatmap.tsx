@@ -76,10 +76,12 @@ const Heatmap: React.FC<HeatmapProps> = ({ data, active_days, max_streak, classN
                 {/* Left: Tabs & Title */}
                 <div className="space-y-4">
                     {/* Tabs */}
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         {(['ALL', 'QUANT', 'REASONING'] as TabType[]).map(tab => (
                             <button
                                 key={tab}
+                                type="button"
+                                aria-pressed={activeTab === tab}
                                 onClick={() => setActiveTab(tab)}
                                 className={`px-4 py-1.5 text-sm font-medium rounded-full border transition-all ${activeTab === tab
                                     ? 'bg-[#E8DEF8] text-[#1D192B] border-transparent'
@@ -93,7 +95,7 @@ const Heatmap: React.FC<HeatmapProps> = ({ data, active_days, max_streak, classN
                 </div>
 
                 {/* Right: Stats */}
-                <div className="flex items-center gap-6 text-sm text-[#938F99]">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#938F99]">
                     <div className="flex items-baseline gap-2">
                         <span className="text-[#E6E1E5] font-medium tracking-tight text-lg">{totalSubmissions}</span>
                         <span>submissions</span>

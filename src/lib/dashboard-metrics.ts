@@ -133,6 +133,7 @@ export type DashboardData = {
     heatmap: HeatmapDay[];
     topics: TopicMetrics[];
     trend: TrendDay[];
+    sprintDiscipline?: number;
     problem: { id: string; subject: Subject; topic: string; difficulty: string } | null;
-    recent: { id: string; questionId?: string; subject: Subject; topic: string; correct: boolean; kind: AttemptKind; timeMs: number; date: string }[];
+    recent: { id: string; questionId?: string; questionText?: string; subject: Subject; topic: string; correct: boolean; kind: AttemptKind; timeMs: number; date: string }[];
 };

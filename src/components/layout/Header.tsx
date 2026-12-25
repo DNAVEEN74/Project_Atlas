@@ -146,10 +146,10 @@ export default function Header({ activePage }: HeaderProps) {
                                         <span className="text-xs font-semibold text-emerald-400">
                                             {user.totalSolved === 0 ? (
                                                 "🎯 Start Solving!"
+                                            ) : user.totalQuestions >= user.totalSolved ? (
+                                                `${user.totalSolved}/${user.totalQuestions} Solved (${Math.round(user.totalSolved / user.totalQuestions * 100)}%)`
                                             ) : (
-                                                <>
-                                                    {user.totalSolved}/{user.totalQuestions} Solved ({Math.round((user.totalSolved / (user.totalQuestions || 1)) * 100)}%)
-                                                </>
+                                                `${user.totalSolved} Solved`
                                             )}
                                         </span>
                                         {/* Tooltip */}

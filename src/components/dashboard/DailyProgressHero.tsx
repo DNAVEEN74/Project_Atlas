@@ -7,6 +7,8 @@ import { BoltIcon, PlayArrowIcon, CheckCircleIcon, CalendarIcon } from '@/compon
 import { formatDate } from '@/utils/format';
 
 interface DailyProgressHeroProps {
+    date?: string;
+    actions?: React.ReactNode;
     dailyGoal?: number;
     dailySolved?: number;
     quantGoal?: number;
@@ -28,6 +30,8 @@ interface DailyProgressHeroProps {
 }
 
 const DailyProgressHero = ({
+    date,
+    actions,
     dailyGoal = 20,
     dailySolved = 0,
     quantGoal = 10,
@@ -67,10 +71,10 @@ const DailyProgressHero = ({
                 <div className="flex-1 space-y-5">
 
                     {/* Header Row */}
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-3">
                             <CalendarIcon className="text-[#CAC4D0] w-5 h-5" />
-                            <span className="text-xl font-medium tracking-tight text-[#E6E1E5]">Today • {formatDate(new Date())}</span>
+                            <span className="text-xl font-medium tracking-tight text-[#E6E1E5]">Today • {formatDate(date ? `${date}T12:00:00` : new Date())}</span>
                         </div>
                         <div className="flex items-center gap-2 bg-[#0a0a0a] px-3 py-1.5 rounded-full border border-[#1f1f1f]">
                             {streak > 0 ? (
@@ -97,7 +101,7 @@ const DailyProgressHero = ({
                             </div>
                             <span className={`text-sm font-medium ${isGoalMet ? 'text-[#6DD58C]' : 'text-[#FFB951]'}`}>{percentage}%</span>
                         </div>
-                        <div className="w-full h-3 bg-[#1f1f1f] rounded-full overflow-hidden border border-[#1f1f1f]">
+                        <div role="progressbar" aria-label="Daily practice goal" aria-valuenow={percentage} className="w-full h-3 bg-[#1f1f1f] rounded-full overflow-hidden border border-[#1f1f1f]">
                             <div
                                 className={`h-full rounded-full transition-all duration-1000 ease-out relative ${isGoalMet ? 'bg-[#6DD58C]' : 'bg-gradient-to-r from-[#FFB951] to-[#FFB951]/80'}`}
                                 style={{ width: `${percentage}%` }}
@@ -110,6 +114,7 @@ const DailyProgressHero = ({
                             <span>Quant: <span className="text-[#CAC4D0] font-medium">{quantSolved}/{quantGoal}</span></span>
                             <span>Reasoning: <span className="text-[#CAC4D0] font-medium">{reasoningSolved}/{reasoningGoal}</span></span>
                         </div>
+                        {actions && <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">{actions}</div>}
                     </div>
                 </div>
 
@@ -162,17 +167,13 @@ const DailyProgressHero = ({
 
                     {/* Action Buttons */}
                     <div className="flex gap-3 mt-auto">
-                        <Link href="#quick-practice" className="flex-1">
-                            <button className="w-full h-12 bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-90 text-white font-semibold rounded-full transition-all flex items-center justify-center gap-2 active:scale-[0.98] duration-200 shadow-lg shadow-orange-500/20 border border-orange-500/20">
-                                {buttonIcon}
-                                {buttonText}
-                            </button>
+                        <Link href="#quick-practice" className="flex-1 min-h-12 px-3 text-center bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-90 text-white font-semibold rounded-full transition-all flex items-center justify-center gap-2 active:scale-[0.98] duration-200 shadow-lg shadow-orange-500/20 border border-orange-500/20">
+                            {buttonIcon}
+                            {buttonText}
                         </Link>
-                        <Link href="/sprint">
-                            <button className="h-12 px-6 bg-[#36343B] text-[#E6E1E5] font-medium rounded-full hover:bg-[#4A4458] transition-all flex items-center justify-center gap-2 active:scale-[0.98] duration-200 border border-transparent">
-                                <BoltIcon className="text-amber-500 w-5 h-5" />
-                                Sprint
-                            </button>
+                        <Link href="/sprint" className="min-h-12 px-4 sm:px-6 bg-[#36343B] text-[#E6E1E5] font-medium rounded-full hover:bg-[#4A4458] transition-all flex items-center justify-center gap-2 active:scale-[0.98] duration-200 border border-transparent">
+                            <BoltIcon className="text-amber-500 w-5 h-5" />
+                            Sprint
                         </Link>
                     </div>
                 </div>

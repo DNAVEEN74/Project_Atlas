@@ -40,7 +40,7 @@ export async function GET(req: Request) {
         const subjectFilter = section === 'ALL' ? {} : { subject: section };
         const excludedSprints = await Session.distinct('_id', { user_id: userId, type: 'SPRINT', status: { $ne: 'COMPLETED' } });
         const match = { user_id: userId, selected_option: { $ne: 'SKIPPED' }, session_id: { $nin: excludedSprints }, ...subjectFilter };
-        const [user, daily, [analytics], bank, recent, problem] = await Promise.all([
+        const [user, daily, [analytics], bank, recent, problem, completedSprints] = await Promise.all([
             User.findById(userId).select('profile.name preferences stats.max_streak').lean(),
             DailyActivity.find({ user_id: userId, date: { $gte: utcDay(now - 365 * dayMs), $lte: today } })
                 .select('date questions_solved quant_solved reasoning_solved -_id').sort({ date: 1 }).lean(),
@@ -62,8 +62,16 @@ export async function GET(req: Request) {
             Attempt.find(match).select('question_id subject pattern time_ms is_correct is_assisted is_retry created_at')
                 .sort({ created_at: -1 }).limit(15).lean(),
             dailyProblem(today),
+            Session.countDocuments({ user_id: userId, type: 'SPRINT', status: 'COMPLETED' }),
         ]);
         if (!user) throw new ApiError(404, 'User not found');
+
+        const recentQuestionIds = recent.flatMap(row => row.question_id ? [row.question_id] : []);
+        const recentQuestions = recentQuestionIds.length > 0
+            ? await Question.find({ ...practiceQuestions, _id: { $in: recentQuestionIds } }).select('text').lean()
+            : [];
+        const questionText = new Map(recentQuestions.map(question => [question._id.toString(), question.text]));
+        const sprintCount = completedSprints + excludedSprints.length;
 
         const todayActivity = daily.find(day => day.date === today);
         if (todayActivity && (todayActivity.quant_solved || 0) + (todayActivity.reasoning_solved || 0) < todayActivity.questions_solved) {
@@ -84,12 +92,18 @@ export async function GET(req: Request) {
             })),
             topics: topicMetrics(bank, analytics?.topics ?? []),
             trend: analytics?.trend ?? [],
+            sprintDiscipline: sprintCount > 0 ? completedSprints / sprintCount : 0,
             problem,
-            recent: recent.map(row => ({
-                id: row._id.toString(), questionId: row.question_id?.toString(), subject: row.subject, topic: dashboardTopicName(row.pattern),
-                correct: row.is_correct, kind: row.is_assisted ? 'assisted' : row.is_retry ? 'retry' : 'first',
-                timeMs: row.time_ms, date: row.created_at.toISOString(),
-            })),
+            recent: recent.map(row => {
+                const questionId = row.question_id?.toString();
+                return {
+                    id: row._id.toString(), questionId: questionId && questionText.has(questionId) ? questionId : undefined,
+                    questionText: questionId ? questionText.get(questionId) : undefined,
+                    subject: row.subject, topic: dashboardTopicName(row.pattern),
+                    correct: row.is_correct, kind: row.is_assisted ? 'assisted' : row.is_retry ? 'retry' : 'first',
+                    timeMs: row.time_ms, date: row.created_at.toISOString(),
+                };
+            }),
         };
         return NextResponse.json({ success: true, dashboard });
     } catch (error) {
