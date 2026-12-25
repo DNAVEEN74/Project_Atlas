@@ -12,8 +12,7 @@ dotenv.config({ path: path.resolve(__dirname, '../.env.local') });
 // Best for a standalone script is to use relative imports or module-alias.
 // Let's assume we run this with ts-node -r tsconfig-paths/register
 
-import dbConnect from '../src/core/db/connect'; // Adjust if needed or copy connect logic
-import Session from '../src/core/models/Session';
+import Session, { type ISession } from '../src/core/models/Session';
 import Attempt from '../src/core/models/Attempt';
 
 async function migrateSprints() {
@@ -42,7 +41,7 @@ async function migrateSprints() {
             const correct = attempts.filter(a => a.is_correct).length;
             const attempted = attempts.length; // Might include skipped if old logic stored them
             // Old logic: "Skipped" might have selected_option = 'SKIPPED'
-            const skipped = attempts.filter(a => (a as any).selected_option === 'SKIPPED').length;
+            const skipped = attempts.filter(a => a.selected_option === 'SKIPPED').length;
             const answered = attempted - skipped;
 
             // Stats Object
@@ -61,18 +60,18 @@ async function migrateSprints() {
             };
 
             // Question Status backfill (approximate from attempts)
-            const questionStatus = session.question_ids.map((qid: any, index: number) => {
+            const questionStatus = session.question_ids.map((qid, index): ISession['question_status'][number] => {
                 const attempt = attempts.find(a => a.question_id.toString() === qid.toString());
-                let status = 'NOT_ATTEMPTED';
+                let status: ISession['question_status'][number]['status'] = 'NOT_ATTEMPTED';
                 let time_ms = 0;
                 let attempt_id = undefined;
 
                 if (attempt) {
-                    status = (attempt as any).selected_option === 'SKIPPED'
+                    status = attempt.selected_option === 'SKIPPED'
                         ? 'SKIPPED'
                         : attempt.is_correct ? 'CORRECT' : 'INCORRECT';
                     time_ms = attempt.time_ms;
-                    attempt_id = attempt._id;
+                    attempt_id = attempt._id as mongoose.Types.ObjectId;
                 }
 
                 return {
@@ -85,13 +84,13 @@ async function migrateSprints() {
             });
 
             // Update Session
-            session.stats = stats as any;
-            session.question_status = questionStatus as any;
+            session.stats = stats;
+            session.question_status = questionStatus;
             session.expired = false; // Default
 
             // Fix topic_performance validation errors (missing required fields)
             if (session.topic_performance && session.topic_performance.length > 0) {
-                session.topic_performance.forEach((tp: any) => {
+                session.topic_performance.forEach(tp => {
                     if (typeof tp.incorrect === 'undefined') {
                         tp.incorrect = tp.total - tp.correct;
                     }

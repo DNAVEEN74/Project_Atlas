@@ -21,7 +21,7 @@ function getAllQuestionJsonFiles(rootDir: string): string[] {
 
     for (const entry of entries) {
         const fullPath = path.join(rootDir, entry.name);
-        if (entry.isDirectory()) {
+        if (entry.isDirectory() && entry.name !== 'verified') {
             files.push(...getAllQuestionJsonFiles(fullPath));
             continue;
         }
@@ -49,7 +49,7 @@ function normalizeJsonFiles(): {
 
     for (const file of files) {
         const raw = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
-        let data: any;
+        let data: unknown;
         try {
             data = JSON.parse(raw);
         } catch {
@@ -60,16 +60,18 @@ function normalizeJsonFiles(): {
 
         let changed = false;
 
-        for (const row of data) {
-            const subject = normalizeSubject(String(row?.subject || ''));
+        for (const value of data as unknown[]) {
+            if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+            const row = value as Record<string, unknown>;
+            const subject = normalizeSubject(String(row.subject || ''));
             if (subject && row.subject !== subject) {
                 row.subject = subject;
                 changed = true;
                 rowsUpdated++;
             }
 
-            const oldPattern = String(row?.pattern || '');
-            const newPattern = normalizePatternCode(oldPattern, subject || String(row?.subject || ''));
+            const oldPattern = String(row.pattern || '');
+            const newPattern = normalizePatternCode(oldPattern, subject || String(row.subject || ''));
 
             if (!newPattern) {
                 unresolvedRows++;
@@ -97,12 +99,20 @@ function normalizeJsonFiles(): {
     };
 }
 
+type PatternCollection = {
+    aggregate<T>(pipeline: mongoose.PipelineStage[]): PromiseLike<T[]>;
+    updateMany(
+        filter: { pattern: string; subject: string },
+        update: { $set: { pattern: string } },
+    ): PromiseLike<{ modifiedCount: number }>;
+};
+
 async function normalizeCollectionPatterns(
-    model: mongoose.Model<any>,
+    model: PatternCollection,
     collectionName: string
 ): Promise<{ pairsScanned: number; pairsUpdated: number; docsUpdated: number; unresolvedPairs: number }> {
-    const grouped = await model.aggregate([
-        { $group: { _id: { pattern: '$pattern', subject: '$subject' }, count: { $sum: 1 } } }
+    const grouped = await model.aggregate<{ _id: { pattern?: string; subject?: string } }>([
+        { $group: { _id: { pattern: '$pattern', subject: '$subject' } } }
     ]);
 
     let pairsUpdated = 0;
@@ -149,8 +159,8 @@ async function main() {
     console.log('Connected to MongoDB for pattern normalization.');
 
     try {
-        const questionSummary = await normalizeCollectionPatterns(Question as any, 'questions');
-        const attemptSummary = await normalizeCollectionPatterns(Attempt as any, 'attempts');
+        const questionSummary = await normalizeCollectionPatterns(Question, 'questions');
+        const attemptSummary = await normalizeCollectionPatterns(Attempt, 'attempts');
 
         console.log('DB summary:');
         console.log(

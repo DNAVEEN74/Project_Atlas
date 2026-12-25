@@ -196,7 +196,7 @@ def main():
             print(f"   - {fp}")
     
     print()
-    print("NEXT: Run 'python import_to_mongodb.py' to import to database")
+    print("For the current SSC CGL draft workflow, see Jsons/questions/verified/README.md.")
 
 if __name__ == "__main__":
     main()

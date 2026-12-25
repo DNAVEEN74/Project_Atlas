@@ -1,0 +1,1505 @@
+[
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-04-June-2019-Shift-1-English.pdf",
+    "year": 2019,
+    "sha256": "a71d6cda29adf555216d1732608ca1387826359202b0ab546d0212f3223eecfc",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-04-June-2019-Shift-2-English.pdf",
+    "year": 2019,
+    "sha256": "3a53bbc0f356490310688749273d8bcad6cb22d0fa54fd4a4c17bcef1f72a675",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-04-June-2019-Shift-3-English.pdf",
+    "year": 2019,
+    "sha256": "58616f935485bef2e01216fbe3e48d4edc87a7b98e8763c0e6b3e4c6104cb7d3",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 0,
+    "quarantined": 50
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-06-June-2019-Shift-1-English.pdf",
+    "year": 2019,
+    "sha256": "ce26fe7620cc62feda88545fa92bfaa68957dc86628132555cb0b43441e1b13d",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 0,
+    "quarantined": 50
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-06-June-2019-Shift-2-English.pdf",
+    "year": 2019,
+    "sha256": "8d37248c7a37d6851cf07c443cccff3799ef6f09808612ca8b64952fba84b3e3",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 1,
+    "quarantined": 49
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-06-June-2019-Shift-3-English.pdf",
+    "year": 2019,
+    "sha256": "e1846481d4f772574ef1cf90fdd8b3e402301eaeaed1170c20914cbeff093c08",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 1,
+    "quarantined": 49
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-07-June-2019-Shift-1-English.pdf",
+    "year": 2019,
+    "sha256": "383ebfcca642e00ec8ee3df832a181e5c50a234acd9a7d6a5f0585b85ce1fcf1",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 1,
+    "quarantined": 49
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-07-June-2019-Shift-2-English.pdf",
+    "year": 2019,
+    "sha256": "864aa1aed4787cca68a8c27321b05fc5eed5d4d0399db83f1e09cacbec5291a6",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 2,
+    "quarantined": 48
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-07-June-2019-Shift-3-English.pdf",
+    "year": 2019,
+    "sha256": "7f9fa69abcf095ef8e9fe8c95c949e2a33ac878d2383c563f494b0c47adb855a",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-10-June-2019-Shift-1-English.pdf",
+    "year": 2019,
+    "sha256": "95568be2d0357da90b89cba9c2160c246669c9085236271054db5178ed78c3b5",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-10-June-2019-Shift-2-English.pdf",
+    "year": 2019,
+    "sha256": "e130303ad71c25a232925c154aaa4e47cc09fd3f99754d9d7489388a425b110b",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 2,
+    "quarantined": 48
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-10-June-2019-Shift-3-English.pdf",
+    "year": 2019,
+    "sha256": "e912da3c80a23e0a897313f05e03a301af458f41dad487aac11762050581e59a",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 7,
+    "quarantined": 43
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-11-June-2019-Shift-1-English.pdf",
+    "year": 2019,
+    "sha256": "967f52799d61f1de56c7d8b5b609ae06f5987a5d0f824ad8710173570a2f19ab",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-11-June-2019-Shift-2-English.pdf",
+    "year": 2019,
+    "sha256": "fc2f6719af145d8488f84c11f9bca9032c0c9d3aff1e0cb8896bfd9a0ee4d4d8",
+    "identified": {
+      "REASONING": 25
+    },
+    "keyed_candidates": 1,
+    "quarantined": 24
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-11-June-2019-Shift-3-English.pdf",
+    "year": 2019,
+    "sha256": "7ba459b906c35396056a04e3299c76c7253f55afcb8b2c701a873bc5b7746667",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-12-June-2019-Shift-1-English.pdf",
+    "year": 2019,
+    "sha256": "0255c2b00d4c8cbca181a2f081da5727adccb9efa73b276bcd647cd031cbb070",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-12-June-2019-Shift-2-English.pdf",
+    "year": 2019,
+    "sha256": "98f081b9d0af3db46f7514c87aa5ad5b5e1a497cc497c84a614baf69135aeb51",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-12-June-2019-Shift-3-English.pdf",
+    "year": 2019,
+    "sha256": "8cb3ca1fa8affda33c8e4e22b73cc382d3c6cd4e8ac783704df3fbf51bcb5dd1",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-13-June-2019-Shift-1-English.pdf",
+    "year": 2019,
+    "sha256": "209e872778026b1cd6a6cbcb389f9cfba096adfd40e5f0420d6fe624d1bb1ea3",
+    "identified": {
+      "REASONING": 25
+    },
+    "keyed_candidates": 2,
+    "quarantined": 23
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-13-June-2019-Shift-2-English.pdf",
+    "year": 2019,
+    "sha256": "7bee8803167fcb96702838722cf90cc3db30a204cad37e54e82049dc15b955b6",
+    "identified": {
+      "REASONING": 25
+    },
+    "keyed_candidates": 3,
+    "quarantined": 22
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-13-June-2019-Shift-3-English.pdf",
+    "year": 2019,
+    "sha256": "c3d2426656e3583c6d70398915deca68587d68143f2d85b5f2226788979ee468",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-03-March-2020-Shift-1-English.pdf",
+    "year": 2020,
+    "sha256": "5f86099b76693150d50e8b665c4c1ea045d04129128f1c48f4e4365274347915",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-03-March-2020-Shift-2-English.pdf",
+    "year": 2020,
+    "sha256": "a313c9fcd8de02b8e075a61cd8b0c5b467f9d9059ac451c48d0cd5354cb62f4d",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-03-March-2020-Shift-3-English.pdf",
+    "year": 2020,
+    "sha256": "3aaa8e8643997890e0c529a21ccf455bb9ba597ad8c923ce3bc21ea00d234b61",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-04-March-2020-Shift-1-English.pdf",
+    "year": 2020,
+    "sha256": "590b20d26363383873ca5df2b5b793c74c32038a9f5102f6e9ecf36c83ecf64c",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 0,
+    "quarantined": 50
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-04-March-2020-Shift-2-English.pdf",
+    "year": 2020,
+    "sha256": "f1498ecd677df0d12dc9b7142b37abd4f10a416e145adc456be0ccd9b5b2bd2b",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 0,
+    "quarantined": 50
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-04-March-2020-Shift-3-English.pdf",
+    "year": 2020,
+    "sha256": "a32b407aa9a5522b8a33cba5595bdc76a49d66e9a34198493c161b06e8d04014",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-05-March-2020-Shift-1-English.pdf",
+    "year": 2020,
+    "sha256": "7cef1efffa05c1e41a176cf852544d8a848c059c1037ff4aea03f1925b9bc704",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 0,
+    "quarantined": 50
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-05-March-2020-Shift-2-English.pdf",
+    "year": 2020,
+    "sha256": "062d8bbacf456c0d7222e4a42220b4389d98ad4bfb8eda743951831fdd478ccf",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-05-March-2020-Shift-3-English.pdf",
+    "year": 2020,
+    "sha256": "6825fbb2281d09c8024b976033831e54baaef14d17b47ce7abb6aab0e989105a",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-06-March-2020-Shift-1-English.pdf",
+    "year": 2020,
+    "sha256": "ae65aec86077b9d863a44c7e9492242a5b38dce3013a0e702ac6e5a66807ef13",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 0,
+    "quarantined": 50
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-06-March-2020-Shift-2-English.pdf",
+    "year": 2020,
+    "sha256": "6d89c28b4a818dee4029cd2d6e9603c2c6234cb978494459de7b3a9369ba439f",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 4,
+    "quarantined": 46
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-06-March-2020-Shift-3-English.pdf",
+    "year": 2020,
+    "sha256": "1b52e17d3f5e1095869a9d1bf198ff764a70c3db149da73191bfab5756a525ea",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 0,
+    "quarantined": 50
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-07-March-2020-Shift-1-English.pdf",
+    "year": 2020,
+    "sha256": "37e4ba5c8886ca661a3ffbbc2a315a47b987a1061dbad387daf8876a798e08e5",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-07-March-2020-Shift-2-English.pdf",
+    "year": 2020,
+    "sha256": "8a35fbf6e24abbaaeaccc3c7b56f7b3a561fbcf1706efa60a4494f568da98aa5",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 2,
+    "quarantined": 48
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-07-March-2020-Shift-3-English.pdf",
+    "year": 2020,
+    "sha256": "6a137bfc1b62baae5c54e9c2d19adde21d4b0c31f709d860f00a591035efb350",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 4,
+    "quarantined": 46
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-09-March-2020-Shift-1-English.pdf",
+    "year": 2020,
+    "sha256": "96564a5f25bab2aa4b6666d0f0f46fddbf972039416ec4ca6d9940a12615fe8c",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 0,
+    "quarantined": 50
+  },
+  {
+    "file": "11-English.pdf",
+    "year": 2021,
+    "sha256": "a59c9769cb8458e2412962ffedb9478a4be609abaeff756ecc6dc3ba22f6b3c9",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "11-Maths-E.pdf",
+    "year": 2021,
+    "sha256": "d3aa65db2de2c64bb5ceeb9baad459f6e2941c48a75bbcf8b051f8b22b3570d7",
+    "identified": {
+      "QUANT": 100
+    },
+    "keyed_candidates": 100,
+    "quarantined": 0
+  },
+  {
+    "file": "12-English.pdf",
+    "year": 2021,
+    "sha256": "f4aae42a24b006f8f705c9898421cac41db5b18b53f0ff2d190b49e21cef0762",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "12-Maths.pdf",
+    "year": 2021,
+    "sha256": "745eb2f2f11e24f06260cc987a8f2fa4784c52133e9f7ea6a75099ee0b012982",
+    "identified": {
+      "QUANT": 100
+    },
+    "keyed_candidates": 100,
+    "quarantined": 0
+  },
+  {
+    "file": "13-English.pdf",
+    "year": 2021,
+    "sha256": "f4296ca787ac33c21977a56eec0b44909f06e605f96bfda90bdb43b425cea0a9",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "13-Maths.pdf",
+    "year": 2021,
+    "sha256": "5086c86327709664c828e88843308ade8bcb975d958d089320d9b62a775b89ce",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "14-AAO-E.pdf",
+    "year": 2021,
+    "sha256": "96a6be63b47b7a6013a770810710cbc14fb1316bc23c232acf25f413833a2cc4",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "14-Statistics.pdf",
+    "year": 2021,
+    "sha256": "39a8d9df2e386054d449a713ccc90c4baf1111e0fc25b3d5abc6fa7acb36736f",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "15-English.pdf",
+    "year": 2021,
+    "sha256": "7ec0c81582dcc1f06784f8767ae8beb0c9dfb1c3c3b1a4ec8e411855635a2229",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "15-Maths-English.pdf",
+    "year": 2021,
+    "sha256": "52a7d1d4c137017b34cb513bf46b874c371bad1fd949fce156fdaf8dab597e9d",
+    "identified": {
+      "QUANT": 100
+    },
+    "keyed_candidates": 100,
+    "quarantined": 0
+  },
+  {
+    "file": "16-English.pdf",
+    "year": 2021,
+    "sha256": "a754485e58d900c0d8886bc37006743dc159ad0f279f18cf9498f2fd1846e657",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "16-Maths-English.pdf",
+    "year": 2021,
+    "sha256": "f044c7855d23fed5a07b02a8e53c133d5d69978d271ef6dcc7272b735823a04b",
+    "identified": {
+      "QUANT": 100
+    },
+    "keyed_candidates": 100,
+    "quarantined": 0
+  },
+  {
+    "file": "18-English.pdf",
+    "year": 2021,
+    "sha256": "4f1aa597327223cb91fa8b67832cb508594789142cd4688cf1a07b22c563ca4a",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "18-Maths-English.pdf",
+    "year": 2021,
+    "sha256": "ef8272ba26a14747cfea628d6ced25b1d9ac25a0ea50c892971a7906151aef67",
+    "identified": {
+      "QUANT": 100
+    },
+    "keyed_candidates": 100,
+    "quarantined": 0
+  },
+  {
+    "file": "CGL19-T2-English-Combined.pdf",
+    "year": 2021,
+    "sha256": "b668830316294d10cb6c5ddc0fe56961390933ae4397dbe73f4ae9a351fa0e63",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "CGL19-T2-Maths-Combined-english.pdf",
+    "year": 2021,
+    "sha256": "313af0d5bd15e8090c9ee3c6f266d0edb4968f35f99eee35ee1460bf2f5d04f1",
+    "identified": {
+      "QUANT": 300
+    },
+    "keyed_candidates": 300,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-13-Aug-2021-Shift-1-English.pdf",
+    "year": 2021,
+    "sha256": "a061abff147e7278004eb63c3ebb569f3dcf9b7f12c4bd1b1cbc76a201aeef24",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-13-Aug-2021-Shift-2-English.pdf",
+    "year": 2021,
+    "sha256": "45d155ea365c7f2e54425ef97b32c859808d106a0adfe3f4ef84f45ea51ba968",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-13-Aug-2021-Shift-3-English.pdf",
+    "year": 2021,
+    "sha256": "ff6d7496608d250bb769f8dd14d20269ef9363106fe769f0050c62d4a04a2fc0",
+    "identified": {
+      "REASONING": 20
+    },
+    "keyed_candidates": 13,
+    "quarantined": 7
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-16-Aug-2021-Shift-1-English.pdf",
+    "year": 2021,
+    "sha256": "85a9de91e8366436bf2a1155a3a4d1181b7f4f5dee5265d654e992babca4fe39",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-16-Aug-2021-Shift-2-English.pdf",
+    "year": 2021,
+    "sha256": "c70da81d33ff3fe9c5a4d3c97c4117de97d8022537443572fc17628c7292fe9f",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 20,
+    "quarantined": 30
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-16-Aug-2021-Shift-3-English.pdf",
+    "year": 2021,
+    "sha256": "3b20941d3740e37e5695117eb12a16b363053370d0888d207ad2b2b6049dcf2c",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 19,
+    "quarantined": 31
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-17-Aug-2021-Shift-1-English.pdf",
+    "year": 2021,
+    "sha256": "49c4a259d172c78acab8abbef79dc03010ca1f670aa05c5a00f78cfe7ae410b5",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 21,
+    "quarantined": 29
+  },
+  {
+    "file": "SSC-CGL-QUESTION-PAPER-23-Aug-2021-Shift-1-English.pdf",
+    "year": 2021,
+    "sha256": "6a0e534cd98209211f081a36e96649484e6e0e6cc95b1b8fdaf6c122e639d1bc",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 18,
+    "quarantined": 32
+  },
+  {
+    "file": "SSC-CGL-2020-29-Jan-2022-Tier-II-English-1-Question-Paper.pdf",
+    "year": 2022,
+    "sha256": "c17a5a0c7a3d3bdeeb3784f98ff0c974c9b3cb9028ec0f8f2581792fcbd5f534",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-2020-29-Jan-2022-Tier-II-Maths-English-1-Question-Paper.pdf",
+    "year": 2022,
+    "sha256": "9c921f508e1a83b7515e2b4708825f18f2843c50c9eb73441d2186ade7740a4b",
+    "identified": {
+      "QUANT": 100
+    },
+    "keyed_candidates": 100,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-2021-Tier-II-English-8-Aug-2022.pdf",
+    "year": 2022,
+    "sha256": "a2070e8b188021b19947893fde68e03f4339aa85407249f942e77bad6454abaa",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-2021-Tier-II-Quant-8-Aug-2022-English.pdf",
+    "year": 2022,
+    "sha256": "8504dac2efe54582a65e1e6885adfb13f7241cdcc7a4f8632aa6a6110677a47e",
+    "identified": {
+      "QUANT": 100
+    },
+    "keyed_candidates": 100,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-2022-Tier-II-Official-Paper-Held-On-_-3-March-2023.pdf",
+    "year": 2022,
+    "sha256": "46c271fc3a8aa42f3e0d69898a2732d7e61d8a3453749100657b3a5fefe1da52",
+    "identified": {
+      "QUANT": 30,
+      "REASONING": 30
+    },
+    "keyed_candidates": 58,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-2022-Tier-II-Official-Paper-Held-On-_-6-March-2023.pdf",
+    "year": 2022,
+    "sha256": "61a7e84cb567a87bb0c28fee8964337a7df9187f1cb6bd2cf561357a3e364397",
+    "identified": {
+      "QUANT": 30,
+      "REASONING": 30
+    },
+    "keyed_candidates": 60,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-2022-Tier-II-Official-Paper-Held-On-_-7-March-2023.pdf",
+    "year": 2022,
+    "sha256": "f14d4730468c43b51b24ae76fcc7dd5df32e4f3f479f0bbd6d7bea98f9e1bd37",
+    "identified": {
+      "QUANT": 30,
+      "REASONING": 30
+    },
+    "keyed_candidates": 60,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-2022-Tier-II-Official-Paper-Held-On_-2-March-2023.pdf",
+    "year": 2022,
+    "sha256": "a7d7ea0841f8d3557c33bb8e0301f6d4e09adc6ce46670580da94bb75bfb9daf",
+    "identified": {
+      "QUANT": 30,
+      "REASONING": 30
+    },
+    "keyed_candidates": 57,
+    "quarantined": 3
+  },
+  {
+    "file": "SSC-CGL-AAO-2022-Tier-II-GS-Finance-Economics-Official-Paper-III-Held-On_-04-Mar-2023.pdf",
+    "year": 2022,
+    "sha256": "006d24774444c33d89e7714c91013df677b7256893224d9bad77a2928729081c",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_14.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "ed85241366a6e75ac2aab1b2b64bc33566e85d85eab07c7afc734fa2af1c76db",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_14.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "4d4e0973a902e4ba0b7ba1bdeaa0bbf059cc330852793f906845e164b45d1e59",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_14.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "6b8e49790f6a99c37d4038223037502e9ec80acf7b24e9db9e8e417f162b5644",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_14.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "db414ab311548f830e16ece17a38123f7ae3845c5d803832e69d1658539bac92",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_17.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "3a64856929473ba301352fc05baa4d1cfe7e7efa11ff0356b72fca7820c2c170",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_17.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "259f2ed3a44a3d4a1352e3abd61ff127369304589dad51fbd5c99c9213f6013d",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_17.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "ad776c85599b6b81079aa5cadbf4ebbde2693aa405b34d0e530b8370e4334221",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_17.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "12930f7553e200e9abca112d37e12927bfaad089c777478239a454ae86736d1a",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_18.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "1b3b45433a6b8dd66cea82be75a8e514e21381f635dcbaa121ee9df1a93688fc",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_18.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "a680de9c0bee8012461075896ff3cd2fb2ebb1631292905f9317e1560af6d053",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_18.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "ccbf853c9c5bfb69b7da2d7189dc22e5ea94b0bd4e844fe8d2e8d4f89497cbdb",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_18.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "75e49bd0bfcf465638a89c5f4125b9ce5a01c6736490e0e00a4d01606fe23ed6",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_19.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "d41f52026a30bc38dec5fe69363d67c7cb2c61d2fb90c12da2c0d39ade1de938",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_19.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "a71fa2b903909344989fb215ed3b2d17863352323d5832c9d132a2b1a4e9d4f0",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_19.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "5d1e8b066974e720307047ada4c9f54e86520a7b75e8de013877831fab0cd649",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_19.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "9cf6ae5ab73f2d7cc2994c0f2104061f6051ed0ea719e18f15458580ccf688bd",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_20.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "4a93789a12a64228473c816049285c8d534829ef5827eb6edd3c1786f3a9a559",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_20.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "49deb068da66bf536954b1244a2c9504ed0539667a4cbcb6409c9b4994187bd3",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_20.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "6d8bd628e750df581932368b599625e37d119e0430dceb50a0ebc352646f6bdb",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_20.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "f66758a1a3ece8a49359b0e1404ca4a74b2ae920a5d68640e26fac003a30e320",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_21.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "ee834497b08a0009a4e83458669f200b0d296c1ce9266539daeaa7a521df77c2",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_21.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "5af4475e35ec1f838a82514c99986c287ce9367fdd6612da1c2bcc64f0101757",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_21.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "0abc9efcdaea6269136a36f6b98936acc457bbdfe8731cd71ff5e8af3dd2d7a2",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_24.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "8e698fed5c3afdf399e94219d61ada4df7c16c7afe0435d1efba15c3caa67da8",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_24.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "b83b09fda1739a4c79bc2a3e7de937048f2c0e8398f7e7bc6af0df5336fc0a91",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_24.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "eb02c010d80ace7ceb00df9e9c7e9b39b064b82157a5f69fe123febdc2c8d72a",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_24.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "8ff81c6c32a09b9f1dc0522ccb80c77c7a9c14272f1cbb74ebf5f5cbc9ca8060",
+    "reason": "no_machine_readable_target_section",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_25.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "2ad502008d8fc08c69efa54f24b31670ae1da2fc4d4395843f11e9b80595e619",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_25.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "9f405587c5acd29031500234814387423e473e5cb0ccc320d0d15c6a84c4b807",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_25.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "eead11dca3dd7054516bcfb379de55282676214cec3bfdabe69126dbff4dac72",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_25.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "15714df8b22e7a5025fa901f34c70d12937fb24b2f9c604447f24abe9f0826e9",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_26.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "6c2b31f50a6eb94629739e638fd5e4179fd7b725fe7005c5d1077482bf20a3c0",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_26.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "526e105ea52a17bde61b1d0fa6dd6ad9eed80b30b59f9283444d3b26f395fd02",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_26.07.2023_5.15-PM-6.15-PM.pdf",
+    "year": 2023,
+    "sha256": "50ce5e576ca6cb4b65ef917cc6c1bbc8fe30a80aae5b45e27c33a2eb8bcb957f",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_26.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "54f1d7fef54bcdced8142a8806a1d6192a15497c52743efd6bc16b798a3d8e16",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_27.07.2023_11.45-AM-12.45-PM.pdf",
+    "year": 2023,
+    "sha256": "c1af5030f154d3c58bd7519169fe609287b723214784b001b900cdfd948e7575",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_27.07.2023_2.30-PM-3.30-PM.pdf",
+    "year": 2023,
+    "sha256": "72963266d17777f11f8f7ec807baa0a3a72b62c50e782f841c996b8d35f80d41",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper_27.07.2023_9.00-AM-10.00-AM.pdf",
+    "year": 2023,
+    "sha256": "33c6cb434dfa02bd8eca6fd3c4268bb5813f9f9031775b7e38ec0be83cc13483",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "18-Jan-Paper-I-EN.pdf",
+    "year": 2024,
+    "sha256": "e978c1b49d4344a7bec1a2e5551dbe792d7922df3595db396d2648a2474c4ea3",
+    "identified": {
+      "QUANT": 30,
+      "REASONING": 30
+    },
+    "keyed_candidates": 59,
+    "quarantined": 1
+  },
+  {
+    "file": "19-Jan-Paper-II-Statistics-EN.pdf",
+    "year": 2024,
+    "sha256": "e8ca598e92c26f737be8c0a77674c27d1d9500ce070a07091bff16311f5fdce5",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "20-Jan-Paper-I-EN.pdf",
+    "year": 2024,
+    "sha256": "c91e106aefc1c85b45acc2805d3885a8fb6ac1611c82b01415f670254e3dda17",
+    "identified": {
+      "QUANT": 30,
+      "REASONING": 30
+    },
+    "keyed_candidates": 60,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_09.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "26134ae09c61115679e8fde84c6af0ab1b7542631b49388aca8f5e58493c6b84",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_09.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "39e23f31f5397285afcadc24f5c6bfbcf0f5419f18e084418f79217071b3cf60",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_09.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "e9ad5f0db4002ddf2b50b51fc5d602a137beac10bb36f56a70c05be85fc46e1b",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 48,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_10.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "84e1e9927a4dbfa1afa66a09d38f48b7ac22b13b41daca0eaafd152c2c4a854e",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 48,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_10.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "35f497c257a3fa443ed17b11fbd08d05a7dc688f036ce76d906478ff4bf897e4",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 48,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_10.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "bc88ee20e4d4901c2fc87c926d6b04499c9a5f6ef3e04020f9d7f0b90e28ca6a",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 48,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_11.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "d6c0fbae5c8fb1042025159a7d9f442d5ee2d3a945398ec2467fca3d46c4baac",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 49,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_11.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "62e89d28ed6cd74b15535094e1640fe71d5e67f53dc587ab689994d3fe6f90b8",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 48,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_11.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "54e5d0f821ba36d4d980e09334f482056c8488ff115cd438295cf6d379fb8a82",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 49,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_12.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "42e54415558b4e040be7f540cdde87768f4f40f33da8e81d3f48dc65751d31f1",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_12.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "e225091b29be23b279c0f4085279dd0a500bfc1a4fdd363fc9d42389432a2492",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 48,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_12.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "02e557110575260e12e5c420b29ce426954f0bed98921ea5b6b19bfe4e5f3e0d",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_13.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "5f2310c48d32990e3f2a73d0731a6f8a1ac4a2cf2dc6eb71289d2be18f66f88c",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 48,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_13.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "4ade2dd6e7454903f1a10963618bfe5d26fa7bebf150b56347274e4a77b75afc",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_13.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "66c7135436562133818c84a28650771dd916ed4c12d6c5a9c332ee9f604bba90",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_17.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "507f0f30a9b89ed21235e9a6ed73ce9da063c49f135e1ee5c6d0ebf781b8d65d",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_17.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "32158c1db95565a74bc5397b85468b22a65ef6286559bde7f840ddf43c66b7f8",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 48,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_17.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "2b4f477ed4d648e057dc10640240aa628b1e83ceaa11e11d41fe733dea048919",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 47,
+    "quarantined": 3
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_18.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "188c6d07f5c252e18da80d34d2611fb193ba645b3574650e67803dd7b3fd06da",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_18.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "b0d3cbca24b7aae79637b570ec14f487d20b63a68233fca14ea9a26e63f8ac36",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 48,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_18.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "8746b4fdba9860edecd83f7c7259f41d44b762a09babe0104ed13c12933c1270",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_19.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "a5c8d5590bb3d5c36b8e7ab16314fa6d3c3b33a22957d365af495833c70ef2d9",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 47,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_19.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "5c51d34e55d11e4bdef0ca76fcad27570e0cb2302f73fc6a85099a296748efe7",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 50,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_19.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "ebc00efd420f0474921cf22059057b0859a0a88aff80ea80021b56384726e18a",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 48,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_23.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "79780853a69855a5e06b4c0cbb6a271d53cad359854b434b47aac8353685193d",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 23
+    },
+    "keyed_candidates": 46,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_23.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "5872fa715459661052abbaf01ed3d945471ad76cc5cd669e1cc9474e9f366840",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 48,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_23.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "55b419e49caedc59bcf00c02a917271383353f2c0d39fdbf56bfc08e479883f2",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 48,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_24.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "f5b964287dfcda4ec75d68bb1297eec21d4be340d44e926b2554b15d2be0f174",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_24.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "142e74325bd4bb55f222ef198658fc12431a8bd6b3a066eb3794a29e048cfe53",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_24.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "59fc467ef76dd7347a7bab9fdeb30bedfcb3b3efc809832274224856eb0e3723",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_25.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "5fb9b79e728ce3192310bcafe96d1f50a1a25e70808477dfba780e3885f47651",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 48,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_25.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "695adcff4dfdd2c96da89f3151256c845748660ba4437be4f832130ecd8d9c91",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 25
+    },
+    "keyed_candidates": 49,
+    "quarantined": 1
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_25.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "c8b7c5bec0861f81f89190c9fd0f456d631cf47443e5f468c04ffd936ac32a19",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 46,
+    "quarantined": 3
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_26.09.2024_04.00-PM-05.00-PM.pdf",
+    "year": 2024,
+    "sha256": "c47636f23dfab691615663c51fdefad86479c522b6be7aa6fbb21026b3c7f9df",
+    "reason": "no_machine_readable_question_markers",
+    "identified": {},
+    "keyed_candidates": 0,
+    "quarantined": 0
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_26.09.2024_12.30-PM-01.30-PM.pdf",
+    "year": 2024,
+    "sha256": "1998a01593274461fe644a44bb5c1a8ba694071b71417a7640a7a197c9643187",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 47,
+    "quarantined": 2
+  },
+  {
+    "file": "SSC-CGL-Tier-1-Question-Paper-English_26.09.2024_9.00-AM-10.00-AM.pdf",
+    "year": 2024,
+    "sha256": "07cddba897684b2c1dc89386935d16161e7a146ed08c567632bb37e8632a03d4",
+    "identified": {
+      "REASONING": 25,
+      "QUANT": 24
+    },
+    "keyed_candidates": 49,
+    "quarantined": 0
+  }
+]

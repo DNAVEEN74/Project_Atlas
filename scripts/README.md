@@ -2,6 +2,8 @@
 
 This directory contains Python scripts for data extraction and web scraping.
 
+For the current SSC CGL workflow, see the [source-keyed review bundle](../Jsons/questions/verified/README.md). An admin can preview and create drafts at `/admin/import`.
+
 ## 📁 Directory Structure
 
 ```

@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "scope": "English-language SSC CGL Quant and Reasoning",
+  "publication_status": "pending_approval",
+  "verified_count": 4174,
+  "quarantined_count": 1161,
+  "excluded_duplicate_count": 304,
+  "answer_key_independence": {
+    "unanswered": 526,
+    "candidate_differs_from_key": 344
+  },
+  "legacy_audit": {
+    "source_match_unresolved": 746,
+    "matches_pdf_key": 314,
+    "options_require_review": 72,
+    "legacy_answer_mismatch": 65
+  },
+  "assets": 8922,
+  "json": [
+    {
+      "file": "2019.json",
+      "year": 2019,
+      "count": 420,
+      "sha256": "083198712db676497e6d9778e37ae1314f00b6d489346cd7c2184fbb5129d16c",
+      "by_subject": {
+        "REASONING": 219,
+        "QUANT": 201
+      },
+      "classification_pending": 64
+    },
+    {
+      "file": "2020.json",
+      "year": 2020,
+      "count": 337,
+      "sha256": "d7754d44029a69294c00b203802a5e80b417533b62cf7fab04a4200bfef64e70",
+      "by_subject": {
+        "REASONING": 153,
+        "QUANT": 184
+      },
+      "classification_pending": 50
+    },
+    {
+      "file": "2021.json",
+      "year": 2021,
+      "count": 673,
+      "sha256": "d7e1ebc8b9bfac936b81a1c7172c60efd7eb6c6a72b18026dd8f569b508303a9",
+      "by_subject": {
+        "QUANT": 525,
+        "REASONING": 148
+      },
+      "classification_pending": 118
+    },
+    {
+      "file": "2022.json",
+      "year": 2022,
+      "count": 435,
+      "sha256": "f00137c36550774c754b9f638ff3c5ccb7d6397368c3e1fbd9788dd78e448e1b",
+      "by_subject": {
+        "QUANT": 316,
+        "REASONING": 119
+      },
+      "classification_pending": 64
+    },
+    {
+      "file": "2023.json",
+      "year": 2023,
+      "count": 643,
+      "sha256": "f316e2988abd433b90e4becfa85ff57dd6ed2650d0d721163e30db23412e1848",
+      "by_subject": {
+        "REASONING": 318,
+        "QUANT": 325
+      },
+      "classification_pending": 24
+    },
+    {
+      "file": "2024.json",
+      "year": 2024,
+      "count": 1666,
+      "sha256": "6bcbe98d5d180d8c38f89045fc0a19ea854f7bc403c310b9cf096f98ba4fb931",
+      "by_subject": {
+        "QUANT": 806,
+        "REASONING": 860
+      },
+      "classification_pending": 110
+    },
+    {
+      "file": "legacy-audit.json",
+      "count": 1197,
+      "sha256": "5b6edc08c15ffbd484d9e5067179ba93b39ab09b71a49edd7b2ba1b79baa3dfd"
+    },
+    {
+      "file": "quarantine.json",
+      "count": 1161,
+      "sha256": "e080b39841a25630ce6e8157fb89572aed68c1df8a02a545613804608d3accca"
+    },
+    {
+      "file": "duplicates.json",
+      "count": 304,
+      "sha256": "faf5560fb935b424b3746fa34aa1e30d1b129b47eb1f0a18275ac14cedcf97c8"
+    },
+    {
+      "file": "papers.json",
+      "count": 147,
+      "sha256": "3606dd32619ae192a5821ab0816baac004aa4562783ada917216a0e8886c099b"
+    }
+  ]
+}
