@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import Header from '@/components/layout/Header';
 import { MathText } from '@/components/ui/MathText';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { ActiveFilters, type ActiveFiltersProps } from './ActiveFilters';
@@ -765,12 +766,15 @@ function ProblemsPageContent() {
 
 export default function ProblemsPage() {
     return (
-        <Suspense fallback={
-            <div className="min-h-screen bg-[#0f0f0f] flex items-center justify-center">
-                <div className="text-neutral-400">Loading...</div>
-            </div>
-        }>
-            <ProblemsPageContent />
-        </Suspense>
+        <>
+            <Header activePage="problems" />
+            <Suspense fallback={
+                <div className="min-h-screen bg-[#0f0f0f] flex items-center justify-center">
+                    <div className="text-neutral-400">Loading...</div>
+                </div>
+            }>
+                <ProblemsPageContent />
+            </Suspense>
+        </>
     );
 }

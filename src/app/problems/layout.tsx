@@ -1,5 +1,4 @@
 import { Metadata } from 'next';
-import Header from '@/components/layout/Header';
 
 export const metadata: Metadata = {
     title: "Practice SSC CGL Previous Year Questions",
@@ -19,7 +18,6 @@ export default function ProblemsLayout({
 }) {
     return (
         <div className="min-h-screen bg-background font-sans antialiased">
-            <Header activePage="problems" />
             {children}
         </div>
     )

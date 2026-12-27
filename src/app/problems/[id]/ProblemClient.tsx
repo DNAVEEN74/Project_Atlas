@@ -6,7 +6,11 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock, Flag, Lightbulb, List, RotateCcw, X } from 'lucide-react';
+import { ZoomIn, ZoomOut } from 'lucide-react';
+import {
+    ArrowForwardIcon, BookmarkIcon, CheckCircleOutlinedIcon, ChevronLeftIcon, ChevronRightIcon,
+    CloseIcon, LightbulbIcon, RotateLeftIcon, SplitscreenIcon, TimerIcon, WarningIcon,
+} from '@/components/icons';
 import { AuthActionGuard } from '@/components/auth/AuthActionGuard';
 import { MathText } from '@/components/ui/MathText';
 import { QuestionContent } from '@/components/ui/QuestionContent';
@@ -21,8 +25,26 @@ import { AskAIClarification } from './AskAIClarification';
 
 type Navigation = { previous: string | null; next: string | null; position: number | null; total: number };
 type Reveal = { correctOption: string; solution: string | null; solutionToken: string };
-const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-40';
-const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-neutral-950 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:opacity-40';
+const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500';
+const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-700 px-3 py-2 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ' + focus;
+const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-2 text-sm font-bold text-white shadow-lg shadow-amber-500/20 transition-all hover:from-amber-400 hover:to-orange-400 disabled:cursor-not-allowed disabled:opacity-40 ' + focus;
+const solutionButton = 'inline-flex min-h-11 items-center rounded-xl border border-violet-500/50 px-3 py-2 text-sm font-bold text-violet-400 transition-colors hover:bg-violet-500/10 disabled:opacity-40 ' + focus;
+const toolButton = 'inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-neutral-800/50 text-neutral-400 transition-all duration-200 hover:scale-105 hover:bg-neutral-800 hover:text-neutral-200 ' + focus;
+const navButton = 'inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-neutral-800 px-2 text-neutral-400 transition-all hover:bg-neutral-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 ' + focus;
+const zoomButton = 'grid h-10 w-10 place-items-center rounded-full text-white transition-colors hover:bg-neutral-700 disabled:opacity-50 ' + focus;
+const keyHint = 'rounded bg-neutral-800 px-1.5 py-0.5 text-neutral-400';
+const difficultyColors: Record<string, string> = {
+    EASY: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
+    MEDIUM: 'border-amber-500/30 bg-amber-500/15 text-amber-400',
+    HARD: 'border-rose-500/30 bg-rose-500/15 text-rose-400',
+};
+const optionColors = {
+    correct: 'border-emerald-500/50 bg-emerald-500/10 shadow-lg shadow-emerald-500/10',
+    incorrect: 'border-rose-500/50 bg-rose-500/10 shadow-lg shadow-rose-500/10',
+    picked: 'border-amber-500/50 bg-amber-500/10 shadow-lg shadow-amber-500/10 ring-2 ring-amber-500/20',
+    idle: 'border-neutral-700 bg-neutral-800/50 hover:border-amber-500/40 hover:bg-amber-500/5 lg:hover:translate-x-1',
+    dimmed: 'border-neutral-800 bg-neutral-900/50 opacity-50',
+};
 const json = { 'Content-Type': 'application/json' };
 const duration = (ms: number) => Math.floor(ms / 60_000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
 
@@ -45,6 +67,7 @@ export default function ProblemClient({ question }: { question: PracticeQuestion
     const [restoreError, setRestoreError] = useState('');
     const [reportOpen, setReportOpen] = useState(false);
     const [zoom, setZoom] = useState('');
+    const [zoomLevel, setZoomLevel] = useState(1);
     const [elapsed, setElapsed] = useState(0);
     const [timerVisible, setTimerVisible] = useState(false);
     const [started, setStarted] = useState<number>();
@@ -58,6 +81,7 @@ export default function ProblemClient({ question }: { question: PracticeQuestion
     const busy = useRef(false);
     const drawer = useRef<HTMLDialogElement>(null);
     const zoomDialog = useRef<HTMLDialogElement>(null);
+    const solutionPanel = useRef<HTMLElement>(null);
     const identity = userId || 'guest';
     const ready = !authLoading && restoredIdentity === identity;
     const freshReview = searchParams.get('review') === '1';
@@ -122,6 +146,19 @@ export default function ProblemClient({ question }: { question: PracticeQuestion
         if (zoom) zoomDialog.current?.showModal();
         else zoomDialog.current?.close();
     }, [zoom]);
+
+    useEffect(() => {
+        if (reveal) solutionPanel.current?.scrollIntoView({ block: 'nearest' });
+    }, [reveal]);
+
+    function openDiagram(url: string) {
+        setZoomLevel(1);
+        setZoom(url);
+    }
+
+    function adjustZoom(delta: number) {
+        setZoomLevel(level => Math.min(3, Math.max(0.5, level + delta)));
+    }
 
     useEffect(() => {
         if (!showList) return;
@@ -222,10 +259,14 @@ export default function ProblemClient({ question }: { question: PracticeQuestion
         const target = event.target;
         if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || showList || reportOpen || zoom ||
             target instanceof HTMLElement && target.closest('input, textarea, select, button, a, [contenteditable], [role="dialog"]')) return;
-        const optionId = event.key.toUpperCase();
-        if (question.options.some(option => option.id === optionId) && !attempt) {
+        const typedOption = question.options.find(option => option.id === event.key.toUpperCase());
+        const option = typedOption || (/^[1-4]$/.test(event.key) ? question.options[Number(event.key) - 1] : undefined);
+        if (option && !attempt) {
             event.preventDefault();
-            select(optionId);
+            select(option.id);
+        } else if (event.key === 'Backspace' && selected && !attempt) {
+            event.preventDefault();
+            select('');
         } else if (event.key === 'Enter' && selected && !attempt) {
             event.preventDefault();
             void submit();
@@ -245,119 +286,197 @@ export default function ProblemClient({ question }: { question: PracticeQuestion
     }, []);
 
     return (
-        <main className="mx-auto max-w-6xl px-4 pb-12 pt-4 sm:px-7 sm:pt-7">
-            <nav aria-label="Question navigation" className="mb-5 flex flex-wrap items-center gap-2">
-                <Link href={catalogHref} className={secondary}><ArrowLeft size={16} /> <span className="hidden sm:inline">Back to</span> {study ? 'Study library' : 'Questions'}</Link>
-                {!study && <button type="button" onClick={() => setShowList(true)} className={secondary}><List size={16} /> {navigation?.position ? navigation.position + ' of ' + navigation.total : 'Question list'}</button>}
-                <div className="ml-auto flex gap-2">
-                    {navigation?.previous && <Link aria-label="Previous question" title="Previous question" href={detailHref(navigation.previous)} className={secondary}><ChevronLeft size={18} /></Link>}
-                    {navigation?.next && <Link aria-label="Next question" title="Next question" href={detailHref(navigation.next)} className={secondary}><ChevronRight size={18} /></Link>}
-                </div>
-            </nav>
+        <main className="flex h-dvh flex-col overflow-hidden bg-[#0f0f0f] text-neutral-200">
+            <header className="z-30 flex h-14 shrink-0 items-center gap-2 border-b border-neutral-800 bg-[#1a1a1a] px-3 sm:gap-4 sm:px-4 lg:px-6">
+                <Link href={catalogHref} aria-label={study ? 'Back to study library' : 'Back to questions'} className={'flex min-h-11 items-center gap-2 text-neutral-400 transition-colors hover:text-white ' + focus}>
+                    <ChevronLeftIcon sx={{ fontSize: '1.25rem' }} />
+                    <span className="hidden text-sm font-medium sm:inline">Back</span>
+                </Link>
+                {!attempt && <button type="button" onClick={toggleTimer} aria-label={started == null ? 'Start stopwatch' : 'Pause stopwatch'} title={started == null ? 'Start stopwatch' : 'Pause stopwatch'}
+                    className={'flex min-h-11 items-center gap-2 rounded-full border px-2.5 text-sm transition-colors sm:px-3 ' + focus + (timerVisible
+                        ? ' border-amber-500/30 bg-amber-500/15 text-amber-400 hover:bg-amber-500/20'
+                        : ' border-transparent text-neutral-500 hover:bg-neutral-800 hover:text-neutral-300')}
+                    disabled={!ready || Boolean(pending)}>
+                    <TimerIcon sx={{ fontSize: '1rem' }} />
+                    {timerVisible ? <span className="font-mono font-bold tabular-nums">{duration(time)}</span> : <span className="hidden text-xs sm:inline">Timer</span>}
+                </button>}
+                <nav aria-label="Question navigation" className="ml-auto flex items-center gap-1">
+                    {!study && <button type="button" onClick={() => setShowList(true)} aria-label="Open question list" title="Question list" className={navButton + ' mr-1 gap-2'}>
+                        <SplitscreenIcon sx={{ fontSize: '1.15rem' }} />
+                        {navigation?.position && <span className="text-xs tabular-nums">{navigation.position}/{navigation.total}</span>}
+                    </button>}
+                    {navigation?.previous ? <Link aria-label="Previous question" title="Previous question" href={detailHref(navigation.previous)} className={navButton}><ChevronLeftIcon sx={{ fontSize: '1.25rem' }} /></Link>
+                        : <button type="button" aria-label="Previous question" title="No previous question" disabled className={navButton}><ChevronLeftIcon sx={{ fontSize: '1.25rem' }} /></button>}
+                    {navigation?.next ? <Link aria-label="Next question" title="Next question" href={detailHref(navigation.next)} className={navButton}><ChevronRightIcon sx={{ fontSize: '1.25rem' }} /></Link>
+                        : <button type="button" aria-label="Next question" title="End of list" disabled className={navButton}><ChevronRightIcon sx={{ fontSize: '1.25rem' }} /></button>}
+                </nav>
+            </header>
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
-                <section aria-labelledby="practice-question" className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h1 id="practice-question" className="text-base font-bold text-amber-400">{question.number ? 'Question #' + question.number : 'Practice question'}</h1>
-                        <span className="rounded-full bg-muted px-2 py-1 text-xs capitalize text-muted-foreground">{question.difficulty.toLowerCase()}</span>
-                        <span className="text-xs text-muted-foreground">{question.topic || getTopicName(question.pattern)}</span>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+                <section aria-labelledby="practice-question" className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-color:#525252_transparent] [scrollbar-width:thin]">
+                    <div className="max-w-4xl p-4 sm:p-6 lg:p-8">
+                        <h1 id="practice-question" className="mb-4 text-2xl font-bold text-white">{question.number ? 'Question #' + question.number : 'Practice question'}</h1>
+                        <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <span className={'rounded-full border px-3 py-1 text-sm font-semibold ' + (difficultyColors[question.difficulty] || difficultyColors.MEDIUM)}>
+                                {question.difficulty.charAt(0) + question.difficulty.slice(1).toLowerCase()}
+                            </span>
+                            <span className="text-sm text-neutral-400" aria-hidden="true">•</span>
+                            <span className="text-sm font-medium text-neutral-300">{question.source.exam.includes(String(question.source.year)) ? question.source.exam : question.source.exam + ' ' + question.source.year}</span>
+                            {question.source.shift && <>
+                                <span className="text-sm text-neutral-400" aria-hidden="true">•</span>
+                                <span className="text-sm text-neutral-400">{question.source.shift.split(' - ')[0]}</span>
+                            </>}
+                            {(question.topic || question.pattern) && <>
+                                <span className="text-sm text-neutral-400" aria-hidden="true">•</span>
+                                <span className="rounded-full border border-violet-500/30 bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-400">{question.topic || getTopicName(question.pattern)}</span>
+                            </>}
+                            <div className="ml-auto flex flex-wrap items-center gap-2">
+                                {user ? <StudyTools questionId={question.id} canReview={Boolean(attempt)} />
+                                    : <AuthActionGuard><button type="button" title="Bookmark question" aria-label="Bookmark question" className={toolButton + ' hover:text-yellow-500'}><BookmarkIcon sx={{ fontSize: '1.25rem' }} /></button></AuthActionGuard>}
+                                <AuthActionGuard onAction={() => setReportOpen(true)}>
+                                    <button type="button" title="Report question" aria-label="Report question" className={toolButton + ' hover:text-rose-400'}><WarningIcon sx={{ fontSize: '1.25rem' }} /></button>
+                                </AuthActionGuard>
+                            </div>
+                        </div>
+                        <QuestionContent text={question.text} imageUrl={question.image} onImageClick={openDiagram} className="mb-8 min-w-0 overflow-x-auto" />
+                        {question.hasHint && !attempt && !hint && <button type="button" onClick={() => void revealHint()} disabled={!ready || Boolean(pending)}
+                            className={secondary}><LightbulbIcon sx={{ fontSize: '1rem' }} /> {pending === 'hint' ? 'Loading hint…' : 'Show hint'}</button>}
+                        {hint && <aside className="mt-4 overflow-x-auto rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+                            <h2 className="mb-1 font-bold text-amber-400">Hint</h2>
+                            <MathText>{hint}</MathText>
+                        </aside>}
+
+                        {reveal && <section ref={solutionPanel} className="mt-4 min-w-0 rounded-xl border border-neutral-700 bg-neutral-800/50 p-4" aria-labelledby="practice-solution">
+                            <div className="mb-3 flex items-center justify-between">
+                                <h2 id="practice-solution" className="flex items-center gap-2 text-base font-bold text-amber-400"><LightbulbIcon sx={{ fontSize: '1rem' }} /> Solution</h2>
+                                <button type="button" aria-label="Hide solution" title="Hide solution" onClick={() => setReveal(undefined)} className={toolButton}><CloseIcon sx={{ fontSize: '1rem' }} /></button>
+                            </div>
+                            <div className="mb-3 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2">
+                                <CheckCircleOutlinedIcon className="text-emerald-400" sx={{ fontSize: '1rem' }} />
+                                <span className="text-xs text-neutral-400">Correct:</span>
+                                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-400">Option {reveal.correctOption}</span>
+                            </div>
+                            {reveal.solution ? <div className="overflow-x-auto"><SolutionContent solution={reveal.solution} /></div>
+                                : <p className="py-2 text-sm italic text-neutral-400">Detailed explanation is currently being reviewed.</p>}
+                            {user && <AskAIClarification questionId={question.id} solutionToken={reveal.solutionToken} />}
+                        </section>}
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">{question.source.exam.includes(String(question.source.year)) ? question.source.exam : question.source.exam + ' ' + question.source.year}{question.source.shift && ' · ' + question.source.shift}</p>
-                    <QuestionContent text={question.text} imageUrl={question.image} onImageClick={setZoom} className="mt-4 min-w-0 overflow-x-auto text-base leading-relaxed sm:mt-6 sm:text-lg" />
-                    <div className="mt-5 flex flex-wrap items-center gap-2">
-                        {user && <StudyTools questionId={question.id} canReview={Boolean(attempt)} />}
-                        <AuthActionGuard onAction={() => setReportOpen(true)}><button type="button" className={secondary}><Flag size={15} /> Report issue</button></AuthActionGuard>
-                        {question.hasHint && !attempt && !hint && <button type="button" onClick={() => void revealHint()} disabled={!ready || Boolean(pending)} className={secondary}><Lightbulb size={16} /> {pending === 'hint' ? 'Loading hint…' : 'Show hint'}</button>}
-                    </div>
-                    {hint && <aside className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-                        <h2 className="mb-1 font-semibold text-amber-400">Hint</h2>
-                        <MathText>{hint}</MathText>
-                    </aside>}
                 </section>
-                <section aria-label="Answer options" className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6">
-                    <fieldset disabled={Boolean(attempt || pending || !ready)} className="space-y-2">
-                        <legend className="sr-only">Answer options</legend>
-                        {question.options.map(option => {
-                            const picked = selected === option.id;
-                            const correct = reveal?.correctOption === option.id || (picked && attempt?.is_correct);
-                            const incorrect = picked && attempt && !attempt.is_correct;
-                            const state = correct ? 'border-emerald-500/70 bg-emerald-500/10' : incorrect ? 'border-rose-500/70 bg-rose-500/10' : picked ? 'border-amber-500 bg-amber-500/10' : 'border-border hover:bg-muted';
-                            return (
-                                <label key={option.id} className={'relative flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 focus-within:ring-2 focus-within:ring-amber-500 ' + state}>
-                                    <input type="radio" name="answer" value={option.id} checked={picked} onChange={() => select(option.id)} className="sr-only" />
-                                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-sm font-semibold">{option.id}</span>
-                                    <span className="min-w-0 overflow-x-auto text-sm sm:text-base">
-                                        {option.text && <MathText>{option.text.replaceAll('[IMAGE]', '')}</MathText>}
-                                        {option.image && <Image unoptimized src={option.image} width={480} height={320} alt={'Option ' + option.id + ' diagram'} className="mt-1 h-auto max-h-40 w-auto max-w-full rounded object-contain" />}
-                                    </span>
-                                    {correct && <CircleCheck className="ml-auto shrink-0 text-emerald-400" size={19} aria-label="Correct option" />}
-                                    {incorrect && <CircleX className="ml-auto shrink-0 text-rose-400" size={19} aria-label="Selected incorrect option" />}
-                                </label>
-                            );
-                        })}
-                    </fieldset>
-                    {restoreError && <p role="alert" className="mt-3 text-sm text-rose-400">{restoreError} <button type="button" onClick={() => setRestores(value => value + 1)} className="underline">Retry</button></p>}
-                    {error && <p role="alert" className="mt-3 text-sm text-rose-400">{error}</p>}
 
-                    <div className="sticky bottom-0 z-[5] -mx-2 mt-3 rounded-lg bg-card/95 px-2 pb-1 pt-2 backdrop-blur sm:static sm:mx-0 sm:px-0">
-                        {attempt ? <>
-                            <div role="status" className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-                                <strong className={attempt.is_correct ? 'text-emerald-400' : 'text-rose-400'}>{attempt.is_correct ? 'Correct' : 'Incorrect'}</strong>
-                                {attempt.time_ms > 0 && <span className="inline-flex items-center gap-1 text-muted-foreground"><Clock size={14} /> {duration(attempt.time_ms)}</span>}
-                                {attempt.is_assisted && <span className="text-muted-foreground">· Assisted</span>}
-                                {attempt.is_retry && <span className="text-muted-foreground">· Retry</span>}
+                <section aria-label="Answer options" className="z-20 flex max-h-[46dvh] min-h-0 shrink-0 flex-col border-t border-neutral-800 bg-[#1a1a1a] shadow-2xl lg:h-full lg:max-h-none lg:w-[420px] lg:border-l lg:border-t-0 lg:shadow-none">
+                    <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:#525252_transparent] [scrollbar-width:thin]">
+                        {attempt && <div className="space-y-3 border-b border-neutral-800 p-3 lg:p-4" role="status">
+                            <div className={'rounded-xl border py-2 text-center text-sm font-bold lg:py-3 ' + (attempt.is_correct
+                                ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400' : 'border-rose-500/30 bg-rose-500/15 text-rose-400')}>
+                                {attempt.is_correct ? '✓ Correct Answer!' : '✗ Incorrect Answer'}
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <button type="button" disabled={Boolean(pending)} onClick={() => void revealSolution()} className={secondary}>{reveal ? 'Hide solution' : pending === 'solution' ? 'Loading…' : 'View solution'}</button>
-                                <button type="button" disabled={Boolean(pending)} onClick={next} className={primary}>{navigation?.next ? 'Next question' : study ? 'Back to study library' : 'Back to questions'} <ArrowRight size={16} /></button>
-                                {(!attempt.is_correct || attempt.is_assisted) && <button type="button" disabled={Boolean(pending)} onClick={tryAgain} className={secondary}><RotateCcw size={15} /> Retry</button>}
-                            </div>
-                        </> : <div className="flex flex-wrap items-center gap-2">
-                            <button type="button" onClick={() => void submit()} disabled={!selected || !ready || Boolean(pending)} className={primary}>{pending === 'answer' ? 'Submitting…' : 'Submit answer'}</button>
-                            <button type="button" onClick={next} disabled={Boolean(pending)} className={secondary}>Skip</button>
-                            <button type="button" onClick={toggleTimer} aria-label={started == null ? 'Start stopwatch' : 'Pause stopwatch'} className={secondary + ' ml-auto tabular-nums'} disabled={!ready || Boolean(pending)}>
-                                <Clock size={16} /> {timerVisible ? duration(time) : 'Stopwatch'}
-                            </button>
+                            {(attempt.time_ms > 0 || attempt.is_assisted || attempt.is_retry) && <div className="flex flex-wrap justify-center gap-2 rounded-lg border border-neutral-800 bg-neutral-800/50 p-2 text-center text-xs text-neutral-400">
+                                {attempt.time_ms > 0 && <span>Time Taken <span className="ml-1 font-mono font-medium text-neutral-200">{duration(attempt.time_ms)}</span></span>}
+                                {attempt.is_assisted && <span>Assisted</span>}
+                                {attempt.is_retry && <span>Retry</span>}
+                            </div>}
                         </div>}
+                        <fieldset className="min-w-0 space-y-2 p-3 lg:space-y-3 lg:p-4">
+                            <legend className="sr-only">Answer options</legend>
+                            {question.options.map(option => {
+                                const { image } = option;
+                                const picked = selected === option.id;
+                                const correct = reveal?.correctOption === option.id || (picked && attempt?.is_correct);
+                                const incorrect = picked && attempt && !attempt.is_correct;
+                                const state = correct ? optionColors.correct : incorrect ? optionColors.incorrect : picked ? optionColors.picked
+                                    : attempt ? optionColors.dimmed : optionColors.idle;
+                                const marker = correct ? 'bg-emerald-500 text-white' : incorrect ? 'bg-rose-500 text-white'
+                                    : picked ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' : 'bg-neutral-700 text-neutral-300';
+                                return (
+                                    <div key={option.id} className={'relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-xl border p-3 transition-all duration-200 focus-within:ring-2 focus-within:ring-amber-500 lg:gap-x-4 lg:p-4 ' + state}>
+                                        <label className={'contents after:absolute after:inset-0 after:rounded-xl ' + (attempt || pending || !ready ? '' : 'after:cursor-pointer')}>
+                                            <input type="radio" name="answer" value={option.id} aria-labelledby={'answer-marker-' + option.id + ' answer-text-' + option.id}
+                                                checked={picked} disabled={Boolean(attempt || pending || !ready)} onChange={() => select(option.id)} className="sr-only" />
+                                            <span id={'answer-marker-' + option.id} className={'grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold lg:h-10 lg:w-10 ' + marker}>
+                                                {correct ? <CheckCircleOutlinedIcon aria-label={'Option ' + option.id + ', correct'} sx={{ fontSize: '1.1rem' }} /> : option.id}
+                                            </span>
+                                            <span id={'answer-text-' + option.id} className="min-w-0 overflow-x-auto text-sm text-neutral-200">
+                                                {option.text && <MathText>{option.text.replaceAll('[IMAGE]', '')}</MathText>}
+                                            </span>
+                                        </label>
+                                        {image && <button type="button" aria-label={'Enlarge option ' + option.id + ' diagram'} onClick={() => openDiagram(image)}
+                                            className={'relative z-10 col-start-2 mt-2 w-fit max-w-full cursor-zoom-in rounded-lg transition-opacity hover:opacity-90 ' + focus}>
+                                            <Image unoptimized src={image} width={480} height={320} alt={'Option ' + option.id + ' diagram'} className="h-auto max-h-40 w-auto max-w-full rounded-lg border border-neutral-700 bg-white p-1 object-contain" />
+                                        </button>}
+                                    </div>
+                                );
+                            })}
+                        </fieldset>
                     </div>
-                    <p className="mt-4 hidden text-xs text-muted-foreground md:block">A–D to select · Enter to submit · ← / → to browse</p>
+                    <div className="shrink-0 space-y-3 border-t border-neutral-800 bg-neutral-900/50 p-3 lg:p-4">
+                        {restoreError && <p role="alert" className="text-sm text-rose-400">{restoreError} <button type="button" onClick={() => setRestores(value => value + 1)} className="underline">Retry</button></p>}
+                        {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
+                        {attempt ? <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={Boolean(pending)} onClick={next} className={primary + ' flex-1'}>{navigation?.next ? 'Next Question' : study ? 'Back to Study Library' : 'Back to Questions'} <ArrowForwardIcon sx={{ fontSize: '1rem' }} /></button>
+                            <button type="button" disabled={Boolean(pending)} onClick={() => void revealSolution()} className={solutionButton}>{reveal ? 'Hide' : pending === 'solution' ? 'Loading…' : 'Solution'}</button>
+                            {(!attempt.is_correct || attempt.is_assisted) && <button type="button" aria-label="Retry question" title="Retry question" disabled={Boolean(pending)} onClick={tryAgain} className={secondary}><RotateLeftIcon sx={{ fontSize: '1rem' }} /></button>}
+                        </div> : <div className="flex gap-2">
+                            <button type="button" onClick={() => void submit()} disabled={!selected || !ready || Boolean(pending)} className={primary + ' flex-1'}>{pending === 'answer' ? 'Submitting…' : 'Submit Answer'}</button>
+                            <button type="button" onClick={() => select('')} disabled={!selected || !ready || Boolean(pending)} className={secondary + ' hover:border-rose-500/50 hover:text-rose-400'}>Clear</button>
+                            <button type="button" onClick={next} disabled={Boolean(pending)} className={secondary}>Skip</button>
+                        </div>}
+                        <p className="hidden text-center text-xs text-neutral-400 lg:block"><kbd className={keyHint}>A–D / 1–4</kbd> select · <kbd className={keyHint}>Enter</kbd> submit · <kbd className={keyHint}>⌫</kbd> clear · <kbd className={keyHint}>← / →</kbd> browse</p>
+                    </div>
                 </section>
             </div>
 
-            {reveal && <section className="mt-4 rounded-xl border border-border bg-card p-4 sm:p-6" aria-label="Solution">
-                <h2 className="text-lg font-bold">Correct answer · Option {reveal.correctOption}</h2>
-                {reveal.solution && <SolutionContent solution={reveal.solution} />}
-                {user && <AskAIClarification questionId={question.id} solutionToken={reveal.solutionToken} />}
-            </section>}
-
-            <dialog ref={drawer} onClose={() => setShowList(false)} className="m-0 mt-auto h-[65dvh] w-full max-w-none rounded-t-2xl border border-border bg-card p-4 text-foreground backdrop:bg-black/60 sm:mr-auto sm:mt-0 sm:h-dvh sm:max-h-none sm:w-96 sm:rounded-none sm:p-5">
-                <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-lg font-bold">Question list</h2>
-                    <button type="button" aria-label="Close question list" onClick={() => setShowList(false)} className={secondary}><X size={17} /></button>
+            <dialog ref={drawer} onClose={() => setShowList(false)} className="m-0 mt-auto h-[65dvh] w-full max-w-none overflow-hidden rounded-t-2xl border border-neutral-800 bg-[#1a1a1a] text-neutral-200 shadow-2xl backdrop:bg-black/70 sm:mr-auto sm:mt-0 sm:h-dvh sm:max-h-none sm:w-[min(100vw,520px)] sm:rounded-none">
+                <div className="flex h-full flex-col">
+                    <header className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-800 p-4">
+                        <h2 className="flex items-center gap-2 text-lg font-bold text-white">Question list <ChevronRightIcon className="text-neutral-500" sx={{ fontSize: '1.25rem' }} /></h2>
+                        <div className="flex items-center gap-3">
+                            {navigation?.position && <span className="text-sm text-neutral-400">{navigation.position}/{navigation.total}</span>}
+                            <button type="button" aria-label="Close question list" onClick={() => setShowList(false)} className={toolButton}><CloseIcon sx={{ fontSize: '1.25rem' }} /></button>
+                        </div>
+                    </header>
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4 [scrollbar-color:#525252_transparent] [scrollbar-width:thin]">
+                        {listError ? <p role="alert" className="text-sm text-rose-400">Could not load the question list.</p>
+                            : !list ? <p className="text-sm text-neutral-400">Loading questions…</p>
+                            : list.data.map(item => {
+                                const local = userId ? null : guestProgress(item.id);
+                                const status = item.id === question.id && attempt ? attempt.is_correct ? 'Solved' : 'Incorrect'
+                                    : local === 'skipped' ? 'Skipped' : local ? local.is_correct ? 'Solved' : 'Incorrect'
+                                    : item.status === 'correct' ? 'Solved' : item.status === 'wrong' ? 'Incorrect' : 'Unattempted';
+                                const current = item.id === question.id;
+                                return <Link key={item.id} href={detailHref(item.slug)} aria-current={current ? 'page' : undefined} onClick={() => setShowList(false)}
+                                    className={'flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ' + focus + (current
+                                        ? ' border-amber-500/50 bg-amber-500/10 text-amber-400' : ' border-neutral-800 bg-neutral-800/30 text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800')}>
+                                    <span className="truncate">{item.questionNumber && '#' + item.questionNumber + ' · '}{item.topic || getTopicName(item.pattern)}</span>
+                                    <span className={'shrink-0 text-xs ' + (status === 'Solved' ? 'text-emerald-400' : status === 'Incorrect' ? 'text-rose-400' : 'text-neutral-400')}>{status}</span>
+                                </Link>;
+                            })}
+                    </div>
+                    {list && list.pagination.totalPages > 1 && <nav aria-label="Question list pages" className="flex shrink-0 items-center justify-between gap-2 border-t border-neutral-800 p-4 text-sm">
+                        <button type="button" disabled={listPage === 1} onClick={() => setListPage(page => page - 1)} className={secondary}>Previous</button>
+                        <span>{listPage} / {list.pagination.totalPages}</span>
+                        <button type="button" disabled={listPage >= list.pagination.totalPages} onClick={() => setListPage(page => page + 1)} className={secondary}>Next</button>
+                    </nav>}
                 </div>
-                {listError ? <p role="alert" className="text-sm text-rose-400">Could not load the question list.</p>
-                    : !list ? <p className="text-sm text-muted-foreground">Loading questions…</p>
-                    : list.data.map(item => {
-                        const local = userId ? null : guestProgress(item.id);
-                        const status = item.id === question.id && attempt ? attempt.is_correct ? 'Solved' : 'Incorrect'
-                            : local === 'skipped' ? 'Skipped' : local ? local.is_correct ? 'Solved' : 'Incorrect'
-                            : item.status === 'correct' ? 'Solved' : item.status === 'wrong' ? 'Incorrect' : 'Unattempted';
-                        return <Link key={item.id} href={detailHref(item.slug)} aria-current={item.id === question.id ? 'page' : undefined} onClick={() => setShowList(false)}
-                            className={'flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-sm hover:bg-muted ' + (item.id === question.id ? 'bg-amber-500/15 text-amber-400' : '')}>
-                            <span className="truncate">{item.questionNumber && '#' + item.questionNumber + ' · '}{item.topic || getTopicName(item.pattern)}</span>
-                            <span className="shrink-0 text-xs text-muted-foreground">{status}</span>
-                        </Link>;
-                    })}
-                {list && list.pagination.totalPages > 1 && <nav aria-label="Question list pages" className="mt-4 flex items-center justify-between gap-2 text-sm">
-                    <button type="button" disabled={listPage === 1} onClick={() => setListPage(page => page - 1)} className={secondary}>Previous</button>
-                    <span>{listPage} / {list.pagination.totalPages}</span>
-                    <button type="button" disabled={listPage >= list.pagination.totalPages} onClick={() => setListPage(page => page + 1)} className={secondary}>Next</button>
-                </nav>}
             </dialog>
 
-            <dialog ref={zoomDialog} onClose={() => setZoom('')} className="max-h-[90dvh] w-[min(90vw,900px)] rounded-xl border border-border bg-card p-4 text-foreground backdrop:bg-black/80">
-                <div className="mb-3 flex justify-end"><button type="button" className={secondary} aria-label="Close diagram" onClick={() => setZoom('')}><X size={18} /></button></div>
-                {zoom && <Image unoptimized src={zoom} width={900} height={640} alt="Enlarged question diagram" className="mx-auto h-auto w-auto max-w-full rounded object-contain" />}
+            <dialog ref={zoomDialog} aria-label="Enlarged diagram" onClose={() => setZoom('')}
+                onKeyDown={event => {
+                    const delta = event.key === '+' || event.key === '=' ? 0.25 : event.key === '-' ? -0.25 : 0;
+                    if (delta) { event.preventDefault(); adjustZoom(delta); }
+                }}
+                className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent text-white backdrop:bg-black/95 backdrop:backdrop-blur-md">
+                <div className="absolute right-4 top-4 z-10 flex items-center gap-3 sm:right-6 sm:top-6">
+                    <div className="flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-800/80 p-1.5 backdrop-blur">
+                        <button type="button" aria-label="Zoom out" title="Zoom out (-)" onClick={() => adjustZoom(-0.25)} disabled={zoomLevel <= 0.5} className={zoomButton}><ZoomOut size={20} /></button>
+                        <span className="min-w-12 text-center font-mono text-sm text-neutral-300">{Math.round(zoomLevel * 100)}%</span>
+                        <button type="button" aria-label="Zoom in" title="Zoom in (+)" onClick={() => adjustZoom(0.25)} disabled={zoomLevel >= 3} className={zoomButton}><ZoomIn size={20} /></button>
+                    </div>
+                    <button type="button" aria-label="Close diagram" onClick={() => setZoom('')} className={zoomButton + ' border border-neutral-700 bg-neutral-800/80 backdrop-blur'}><CloseIcon sx={{ fontSize: '1.5rem' }} /></button>
+                </div>
+                <div className="absolute inset-0 grid overflow-auto p-4" onClick={event => { if (event.target === event.currentTarget) setZoom(''); }}>
+                    {zoom && <Image unoptimized src={zoom} width={900} height={640} alt="Enlarged diagram" className="mx-auto my-auto min-h-0 w-auto max-w-none rounded-lg object-contain transition-[height] duration-200"
+                        style={{ maxHeight: (90 * zoomLevel) + 'dvh', maxWidth: (90 * zoomLevel) + 'vw', height: (640 * zoomLevel) + 'px' }} />}
+                </div>
             </dialog>
 
             <ReportModal isOpen={reportOpen} onClose={() => setReportOpen(false)} questionId={question.id}
