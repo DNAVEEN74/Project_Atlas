@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Header from '@/components/layout/Header';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,18 +10,32 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useToast } from '@/contexts/ToastContext';
 import { practiceFetch } from '@/lib/practice-browser';
+import AccountData from './AccountData';
 
 type ProfileDraft = { name: string; targetYear: number; dailyQuantGoal: string; dailyReasoningGoal: string };
 const headers = { 'Content-Type': 'application/json' };
+const studyPreferencesId = 'study-preferences';
+
+function profileDraft(user: NonNullable<ReturnType<typeof useAuth>['user']>): ProfileDraft {
+    const currentYear = new Date().getFullYear();
+    return {
+        name: user.name,
+        targetYear: Math.min(currentYear + 5, Math.max(currentYear, user.targetYear)),
+        dailyQuantGoal: String(user.dailyQuantGoal),
+        dailyReasoningGoal: String(user.dailyReasoningGoal),
+    };
+}
 
 export default function ProfilePage() {
     const { user, loading, refreshUser } = useAuth();
-    const [isEditing, setIsEditing] = useState(false);
+    const [editMode, setEditMode] = useState<'profile' | 'goals' | null>(null);
+    const isEditingProfile = editMode === 'profile';
     const [isLoading, setIsLoading] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [formData, setFormData] = useState<ProfileDraft>({ name: '', targetYear: new Date().getFullYear(), dailyQuantGoal: '5', dailyReasoningGoal: '5' });
     const { success, error } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const goalsLinkOpened = useRef(false);
     const [showChangePassword, setShowChangePassword] = useState(false);
     const [passwordData, setPasswordData] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
     const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -31,36 +45,56 @@ export default function ProfilePage() {
 
     function startEditing() {
         if (!user) return;
-        setFormData({
-            name: user.name,
-            targetYear: Math.max(new Date().getFullYear(), user.targetYear),
-            dailyQuantGoal: String(user.dailyQuantGoal),
-            dailyReasoningGoal: String(user.dailyReasoningGoal),
-        });
-        setIsEditing(true);
+        setFormData(profileDraft(user));
+        setEditMode('profile');
     }
+
+    useEffect(() => {
+        if (loading || !user) return;
+        let frame: number;
+        function openGoalsFromHash() {
+            window.cancelAnimationFrame(frame);
+            if (window.location.hash !== `#${studyPreferencesId}`) {
+                goalsLinkOpened.current = false;
+                return;
+            }
+            if (goalsLinkOpened.current || !user) return;
+            frame = window.requestAnimationFrame(() => {
+                goalsLinkOpened.current = true;
+                setFormData(profileDraft(user));
+                setEditMode('goals');
+                document.getElementById(studyPreferencesId)?.scrollIntoView({ block: 'start' });
+            });
+        }
+        openGoalsFromHash();
+        window.addEventListener('hashchange', openGoalsFromHash);
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.removeEventListener('hashchange', openGoalsFromHash);
+        };
+    }, [loading, user]);
 
     async function handleSave(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!user || isLoading || isUploading) return;
+        if (!user || !editMode || isLoading || isUploading) return;
         const name = formData.name.trim();
-        if (!name) { error('Enter your name.'); return; }
+        if (isEditingProfile && !name) { error('Enter your name.'); return; }
         const dailyQuantGoal = Number(formData.dailyQuantGoal);
         const dailyReasoningGoal = Number(formData.dailyReasoningGoal);
         const { targetYear } = formData;
         setIsLoading(true);
         let changed = false;
         try {
-            if (name !== user.name) {
+            if (isEditingProfile && name !== user.name) {
                 await practiceFetch('/api/user/profile', { method: 'PUT', headers, body: JSON.stringify({ name }) });
                 changed = true;
             }
-            if (dailyQuantGoal !== user.dailyQuantGoal || dailyReasoningGoal !== user.dailyReasoningGoal || targetYear !== user.targetYear) {
+            if (dailyQuantGoal !== user.dailyQuantGoal || dailyReasoningGoal !== user.dailyReasoningGoal || (isEditingProfile && targetYear !== user.targetYear)) {
                 await practiceFetch('/api/user/settings', { method: 'PUT', headers, body: JSON.stringify({ dailyQuantGoal, dailyReasoningGoal, targetYear }) });
                 changed = true;
             }
-            success('Profile updated successfully!');
-            setIsEditing(false);
+            success(isEditingProfile ? 'Profile updated successfully!' : 'Goals saved.');
+            setEditMode(null);
         } catch (reason) {
             error(reason instanceof Error ? reason.message : 'Failed to update profile.');
         } finally {
@@ -68,6 +102,24 @@ export default function ProfilePage() {
             setIsLoading(false);
         }
     }
+
+    const editActions = (
+        <div className="flex items-center gap-3">
+            <button
+                type="button" onClick={() => setEditMode(null)} disabled={isLoading || isUploading}
+                className="px-4 py-2 text-neutral-400 hover:text-white text-sm font-bold transition-all rounded-full hover:bg-[#141414]"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit" form="profile-edit" disabled={isLoading || isUploading}
+                className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-black text-sm font-bold rounded-full transition-all disabled:opacity-50 flex items-center gap-2"
+            >
+                {isLoading && <span className="w-3 h-3 border-2 border-black/30 border-t-black rounded-full animate-spin" />}
+                {editMode === 'goals' ? 'Save Goals' : 'Save Changes'}
+            </button>
+        </div>
+    );
 
     async function handleAvatarUpload(event: React.ChangeEvent<HTMLInputElement>) {
         const input = event.currentTarget;
@@ -135,39 +187,21 @@ export default function ProfilePage() {
                             <h1 className="text-2xl font-bold text-white mb-1">Profile Settings</h1>
                             <p className="text-sm text-neutral-400">Manage your personal information and account settings.</p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                        <Link href="/settings" className="text-sm text-amber-400 hover:underline">Settings</Link>
-                        {user && (!isEditing ? (
+                        {user && !editMode && (
                             <button
                                 onClick={startEditing}
                                 className="px-5 py-2.5 bg-[#141414] hover:bg-[#1f1f1f] text-white text-sm font-bold rounded-full transition-all border border-[#1f1f1f] hover:border-neutral-700"
                             >
                                 Edit Profile
                             </button>
-                        ) : (
-                            <div className="flex items-center gap-3">
-                                <button
-                                    onClick={() => setIsEditing(false)} disabled={isLoading || isUploading}
-                                    className="px-4 py-2 text-neutral-400 hover:text-white text-sm font-bold transition-all rounded-full hover:bg-[#141414]"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit" form="profile-edit"
-                                    disabled={isLoading || isUploading}
-                                    className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-black text-sm font-bold rounded-full transition-all disabled:opacity-50 flex items-center gap-2"
-                                >
-                                    {isLoading && <span className="w-3 h-3 border-2 border-black/30 border-t-black rounded-full animate-spin"></span>}
-                                    Save Changes
-                                </button>
-                            </div>
-                        ))}
-                        </div>
+                        )}
+                        {user && isEditingProfile && editActions}
                     </header>
 
                     {loading ? <p role="status" className="text-sm text-neutral-400">Loading profile…</p>
                         : !user ? <Link href="/login?redirect=%2Fprofile" className="text-amber-400">Sign in to edit your profile</Link>
-                        : <form id="profile-edit" onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        : <>
+                        <form id="profile-edit" onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                         {/* LEFT COLUMN */}
                         <div className="lg:col-span-5 flex flex-col">
                             {/* Account Information Card */}
@@ -185,7 +219,7 @@ export default function ProfilePage() {
                                                     user?.name?.[0]?.toUpperCase() || 'U'
                                                 )}
                                             </div>
-                                            {isEditing && (
+                                            {isEditingProfile && (
                                                 <button
                                                     type="button" aria-label="Upload profile photo" onClick={() => fileInputRef.current?.click()}
                                                     disabled={isUploading || isLoading}
@@ -206,7 +240,7 @@ export default function ProfilePage() {
                                     <div className="space-y-4">
                                         <div>
                                             <label htmlFor="profile-name" className="block text-xs font-bold text-neutral-400 mb-1.5">Full Name</label>
-                                            {isEditing ? (
+                                            {isEditingProfile ? (
                                                 <input
                                                     type="text"
                                                     id="profile-name" required maxLength={100} autoComplete="name" value={formData.name}
@@ -257,7 +291,7 @@ export default function ProfilePage() {
                                     </div>
                                     <div>
                                         <label className="block text-xs font-bold text-neutral-400 mb-1.5">Target Year</label>
-                                        {isEditing ? (
+                                        {isEditingProfile ? (
                                             <div className="relative">
                                             <CustomSelect
                                                 value={formData.targetYear.toString()}
@@ -276,16 +310,16 @@ export default function ProfilePage() {
                             </section>
 
                             {/* Daily Goals Card */}
-                            <section className="bg-[#141414] border border-[#1f1f1f] rounded-[24px] p-6">
+                            <section id={studyPreferencesId} className="bg-[#141414] border border-[#1f1f1f] rounded-[24px] p-6 scroll-mt-20">
                                 <h2 className="text-xs font-bold text-neutral-500 uppercase tracking-widest mb-6">Daily Practice Goals</h2>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <div className="bg-[#1f1f1f] rounded-[20px] p-5">
-                                        <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-4">Quant Target</label>
+                                        <label htmlFor="quant-goal" className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-4">Quant Target</label>
                                         <div className="flex items-center gap-3">
-                                            {isEditing ? (
+                                            {editMode ? (
                                                 <input
-                                                    type="number"
+                                                    id="quant-goal" type="number"
                                                     required min="5"
                                                     max="100"
                                                     value={formData.dailyQuantGoal}
@@ -300,11 +334,11 @@ export default function ProfilePage() {
                                     </div>
 
                                     <div className="bg-[#1f1f1f] rounded-[20px] p-5">
-                                        <label className="block text-xs font-bold text-violet-400 uppercase tracking-widest mb-4">Reasoning Target</label>
+                                        <label htmlFor="reasoning-goal" className="block text-xs font-bold text-violet-400 uppercase tracking-widest mb-4">Reasoning Target</label>
                                         <div className="flex items-center gap-3">
-                                            {isEditing ? (
+                                            {editMode ? (
                                                 <input
-                                                    type="number"
+                                                    id="reasoning-goal" type="number"
                                                     required min="5"
                                                     max="100"
                                                     value={formData.dailyReasoningGoal}
@@ -318,9 +352,12 @@ export default function ProfilePage() {
                                         </div>
                                     </div>
                                 </div>
+                                {editMode === 'goals' && <div className="mt-4 flex justify-end">{editActions}</div>}
                             </section>
                         </div>
-                    </form>}
+                        </form>
+                        <AccountData />
+                        </>}
                 </motion.div>
 
                 {/* Change Password Modal */}

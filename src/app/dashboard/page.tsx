@@ -175,7 +175,7 @@ function DashboardContent({ userId, loading }: { userId?: string; loading: boole
                                 <Link href="/sprint" className="px-8 py-4 bg-[#36343B] text-[#E6E1E5] font-medium rounded-full hover:bg-[#4A4458] transition-colors border border-transparent">Try Sprint Mode</Link>
                             </div>
                             {onboarding && <div className="mt-4 flex items-center justify-center gap-4">
-                                <Link href="/settings#study-preferences" className={actionLink}>Set goals</Link>
+                                <Link href="/profile#study-preferences" className={actionLink}>Set goals</Link>
                                 <button type="button" onClick={dismissOnboarding} className="text-sm text-[#CAC4D0] hover:text-[#E6E1E5]">Skip setup</button>
                             </div>}
                         </div>
@@ -189,7 +189,7 @@ function DashboardContent({ userId, loading }: { userId?: string; loading: boole
                             <button type="button" className={button} onClick={dismissOnboarding}><X className="h-4 w-4" /> Skip</button>
                         </div>
                         <div className="mt-4 flex flex-wrap gap-2">
-                            <Link href="/settings#study-preferences" className={primaryButton}>Set goals</Link>
+                            <Link href="/profile#study-preferences" className={primaryButton}>Set goals</Link>
                             <Link href="/problems" className={button}>Browse questions</Link>
                             <Link href="/sprint" className={button}>Set up a sprint</Link>
                         </div>
@@ -212,7 +212,7 @@ function DashboardContent({ userId, loading }: { userId?: string; loading: boole
                         weakTopicsQuant={weakTopics(dashboard.topics, 'QUANT').slice(0, 3).map(topic => ({ topic: topic.display_name }))}
                         weakTopicsReasoning={weakTopics(dashboard.topics, 'REASONING').slice(0, 3).map(topic => ({ topic: topic.display_name }))}
                         actions={<>
-                            <Link href="/settings#study-preferences" className={actionLink}>Edit goals</Link>
+                            <Link href="/profile#study-preferences" className={actionLink}>Edit goals</Link>
                             <button type="button" onClick={() => void share()} disabled={sharing} className={actionLink + ' inline-flex items-center gap-1.5 disabled:opacity-40'}>
                                 <Share2 className="h-4 w-4" /> {sharing ? 'Preparing…' : 'Share progress'}
                             </button>
