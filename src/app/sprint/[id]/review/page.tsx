@@ -3,12 +3,13 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Flag } from 'lucide-react';
+import { Flag } from 'lucide-react';
+import { ArrowBackIcon, ArrowForwardIcon, CancelIcon, CheckCircleIcon, FilterIcon, RemoveCircleIcon, TimerIcon, TrendingUpIcon } from '@/components/icons';
+import { type ISession } from '@/core/models/Session';
+import { SprintReviewSessionLayout } from '@/components/ui/SprintReviewSessionLayout';
 import Header from '@/components/layout/Header';
 import { QuestionContent } from '@/components/ui/QuestionContent';
-import { SolutionContent } from '@/components/ui/SolutionContent';
 import { getTopicName } from '@/lib/topicMapping';
-import { AskAIClarification } from '@/app/problems/[id]/AskAIClarification';
 
 type ReviewStatus = 'CORRECT' | 'INCORRECT' | 'SKIPPED' | 'NOT_ATTEMPTED';
 type ReviewQuestion = {
@@ -23,29 +24,42 @@ type ReviewQuestion = {
     difficulty?: string;
     pattern?: string;
     year?: number;
+    subject?: string;
     status: ReviewStatus;
     flagged: boolean;
     time_ms: number;
     average_time_ms?: number;
     solution_token?: string;
 };
-const labels = { CORRECT: 'Correct', INCORRECT: 'Incorrect', SKIPPED: 'Skipped', NOT_ATTEMPTED: 'Unanswered' };
-const colors = { CORRECT: 'text-emerald-300', INCORRECT: 'text-red-300', SKIPPED: 'text-amber-300', NOT_ATTEMPTED: 'text-neutral-400' };
-const panel = 'rounded-2xl border border-white/10 bg-[#141414] p-4 sm:p-6';
-const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/10 disabled:opacity-40';
+type ReviewData = {
+    config: ISession['config'];
+    stats: ISession['stats'];
+    topic_performance: ISession['topic_performance'];
+    score: { marks: number; max_marks: number };
+    questions: ReviewQuestion[];
+};
 
-export default function SprintReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ question?: string | string[] }> }) {
+const statuses = {
+    CORRECT: { label: 'Correct', color: 'text-emerald-500', border: 'border-emerald-500/20', icon: CheckCircleIcon },
+    INCORRECT: { label: 'Incorrect', color: 'text-rose-500', border: 'border-rose-500/20', icon: CancelIcon },
+    SKIPPED: { label: 'Skipped', color: 'text-amber-400', border: 'border-neutral-800', icon: RemoveCircleIcon },
+    NOT_ATTEMPTED: { label: 'Unanswered', color: 'text-neutral-400', border: 'border-neutral-800', icon: RemoveCircleIcon },
+};
+const filters = [
+    { key: 'ALL', label: 'All' },
+    ...Object.entries(statuses).map(([key, value]) => ({ key, label: value.label })),
+    { key: 'FLAGGED', label: 'Flagged' },
+];
+
+export default function SprintReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ question?: string | string[]; filter?: string }> }) {
     const { id } = use(params);
-    const { question } = use(searchParams);
-    const initialQuestion = typeof question === 'string' ? question : undefined;
-    return <Review id={id} key={initialQuestion ?? id} initialQuestion={initialQuestion} />;
+    const { question, filter } = use(searchParams);
+    return <Review id={id} key={id} questionId={typeof question === 'string' ? question : undefined} filter={filters.some(item => item.key === filter) ? filter! : 'ALL'} />;
 }
 
-function Review({ id, initialQuestion }: { id: string; initialQuestion?: string }) {
+function Review({ id, questionId, filter }: { id: string; questionId?: string; filter: string }) {
     const router = useRouter();
-    const [questions, setQuestions] = useState<ReviewQuestion[]>();
-    const [selected, setSelected] = useState(initialQuestion);
-    const [filter, setFilter] = useState<ReviewStatus | 'ALL' | 'FLAGGED'>('ALL');
+    const [data, setData] = useState<ReviewData>();
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -58,82 +72,223 @@ function Review({ id, initialQuestion }: { id: string; initialQuestion?: string 
                 }
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'Could not load review.');
-                setQuestions(data.review.questions);
+                setData(data.review);
             })
             .catch(reason => { if (!request.signal.aborted) setError(reason.message); });
         return () => request.abort();
     }, [id, router]);
 
-    const filtered = (questions ?? []).filter(question => filter === 'ALL' || (filter === 'FLAGGED' ? question.flagged : question.status === filter));
-    const active = filtered.find(question => question.question_id === selected) ?? filtered[0];
-    const index = filtered.findIndex(question => question.question_id === active?.question_id);
 
-    return (
+    const reviewHref = (question?: string, status = filter) => {
+        const params = new URLSearchParams();
+        if (question) params.set('question', question);
+        if (status !== 'ALL') params.set('filter', status);
+        const query = params.toString();
+        return `/sprint/${id}/review${query ? `?${query}` : ''}`;
+    };
+
+    if (!data) return (
         <div className="min-h-screen bg-[#0a0a0a] text-neutral-200">
             <Header activePage="sprint" />
-            <main className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
-                <Link href={`/sprint/${id}/summary`} className="inline-flex min-h-9 items-center gap-2 text-sm text-neutral-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Back to summary</Link>
-                <h1 className="text-2xl font-bold text-white">Review answers</h1>
-                {!questions && !error && <p role="status">Loading questions…</p>}
-                {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-                {questions && <div className="grid gap-5 lg:grid-cols-[275px_1fr]">
-                    <aside className={`${panel} space-y-3 self-start lg:sticky lg:top-24`}>
-                        <label className="block text-sm font-semibold">
-                            Show questions
-                            <select value={filter} onChange={event => setFilter(event.target.value as typeof filter)} className="mt-2 min-h-11 w-full rounded-xl border border-white/15 bg-neutral-950 px-3 text-white">
-                                <option value="ALL">All questions</option>
-                                {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                                <option value="FLAGGED">Flagged</option>
-                            </select>
-                        </label>
-                        <div className="flex max-w-full gap-2 overflow-x-auto pb-2 lg:max-h-[55vh] lg:flex-col lg:overflow-y-auto">
-                            {filtered.map(question => (
-                                <button type="button" key={question.question_id} onClick={() => setSelected(question.question_id)}
-                                    aria-current={active?.question_id === question.question_id ? 'true' : undefined}
-                                    className={`min-h-12 shrink-0 rounded-xl border px-3 py-2 text-left text-xs ${active?.question_id === question.question_id ? 'border-violet-400/60 bg-violet-500/15' : 'border-white/10 hover:bg-white/5'}`}>
-                                    <span className="flex items-center gap-2 font-bold text-white">Q{question.order}{question.flagged && <Flag className="h-3 w-3 text-amber-300" aria-label="Flagged" />}</span>
-                                    <span className={colors[question.status]}>{labels[question.status]}</span> · {(question.time_ms / 1000).toFixed(1)}s
-                                </button>
-                            ))}
-                        </div>
-                    </aside>
-                    {active ? <section className={`${panel} min-w-0`}>
-                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h2 className="font-bold text-white">Question {active.order} <span className={`ml-2 text-sm ${colors[active.status]}`}>{labels[active.status]}</span></h2>
-                                <p className="text-xs text-neutral-400">{[active.pattern ? getTopicName(active.pattern) : '', active.difficulty?.toLowerCase(), active.year].filter(Boolean).join(' · ')}</p>
+            <main className="grid place-content-center gap-4 px-6 py-20 text-center">
+                <Link href={`/sprint/${id}/summary`} className="text-sm text-neutral-400 hover:text-white">Back to Summary</Link>
+                {error ? <p role="alert" className="text-sm text-rose-400">{error}</p> : <p role="status"><span className="mx-auto mb-4 block h-10 w-10 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />Loading questions…</p>}
+            </main>
+        </div>
+    );
+
+    const filteredQuestions = data.questions.filter(question => filter === 'ALL' || (filter === 'FLAGGED' ? question.flagged : question.status === filter));
+    const active = data.questions.find(question => question.question_id === questionId);
+    if (active) {
+        const questions = filteredQuestions.some(question => question.question_id === active.question_id) ? filteredQuestions : data.questions;
+        const index = questions.findIndex(question => question.question_id === active.question_id);
+        return <SprintReviewSessionLayout
+            key={active.question_id}
+            question={{ ...active, id: active.question_id, subject: active.subject ?? data.config.subject }}
+            currentQuestionIndex={active.order - 1}
+            totalQuestions={data.questions.length}
+            backHref={reviewHref()}
+            previousHref={index > 0 ? reviewHref(questions[index - 1].question_id) : undefined}
+            nextHref={index + 1 < questions.length ? reviewHref(questions[index + 1].question_id) : undefined}
+        />;
+    }
+
+    const isQuant = data.config.subject === 'QUANT';
+    const primaryColor = isQuant ? 'text-amber-500' : 'text-violet-500';
+    const performance = data.stats.accuracy >= 80
+        ? { label: 'Excellent', color: 'text-emerald-400' }
+        : data.stats.accuracy >= 50
+            ? { label: 'Good', color: 'text-amber-400' }
+            : { label: 'Needs Practice', color: 'text-rose-400' };
+    const formatTime = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+    const difficulty = (data.config.difficulties?.length ? data.config.difficulties : [data.config.difficulty]).filter(Boolean).map(level => level.toLowerCase()).join(', ');
+
+    return (
+        <div className="min-h-screen bg-[#0a0a0a] text-[#E6E1E5] font-sans selection:bg-amber-500/30">
+            <Header activePage="sprint" />
+
+            <main className="w-full px-4 sm:px-6 lg:px-12 py-8 max-w-[1600px] mx-auto">
+                <div className="mb-8">
+                    <Link
+                        href={`/sprint/${id}/summary`}
+                        className="inline-flex items-center gap-2 text-[#CAC4D0] hover:text-[#E6E1E5] transition-colors mb-6 rounded-full px-3 py-1.5 hover:bg-[#1f1f1f] -ml-3"
+                    >
+                        <ArrowBackIcon sx={{ fontSize: '1rem' }} />
+                        <span className="font-medium text-sm tracking-wide">Back to Summary</span>
+                    </Link>
+                    <h1 className="text-3xl md:text-4xl font-medium tracking-tight flex items-center gap-4">
+                        <TrendingUpIcon className="text-amber-500 w-8 h-8" />
+                        Sprint Review
+                    </h1>
+                </div>
+
+                {/* Dashboard / Summary Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-8">
+                    {/* LEFT COLUMN - Quick Stats (4 cols) */}
+                    <div className="lg:col-span-4 flex flex-col gap-4">
+                        <div className="bg-[#141414] border border-[#1f1f1f] rounded-[24px] p-6 flex flex-col justify-center">
+                            <h2 className="text-xs font-bold text-neutral-500 uppercase tracking-widest mb-3">Sprint Score</h2>
+                            <div className="flex items-end gap-3 mb-4">
+                                <span className={`text-5xl font-black ${primaryColor} leading-none tracking-tighter`}>{data.stats.correct}</span>
+                                <span className="text-2xl font-bold text-neutral-600 leading-none pb-1">/ {data.stats.total_questions}</span>
                             </div>
-                            <p className="text-xs text-neutral-400">
-                                Your time {(active.time_ms / 1000).toFixed(1)}s
-                                {Boolean(active.average_time_ms) && ` · Question average ${((active.average_time_ms ?? 0) / 1000).toFixed(1)}s`}
-                            </p>
+
+                            <div className="flex items-center gap-3">
+                                <span className={`text-xs font-bold ${performance.color} bg-[#0a0a0a] border border-[#1f1f1f] px-3 py-1.5 rounded-full`}>
+                                    {data.stats.attempted ? `${data.stats.accuracy}% Accuracy · ${performance.label}` : 'No answers'}
+                                </span>
+                                {data.config.time_limit_ms > 0 && <span className="text-xs font-bold text-neutral-300">{data.score.marks}/{data.score.max_marks} marks</span>}
+                            </div>
                         </div>
-                        <QuestionContent text={active.text} imageUrl={active.image} className="overflow-x-auto text-base sm:text-lg" />
-                        <div className="mt-5 grid gap-3">
-                            {active.options.map(option => {
-                                const correct = option.id === active.correct_option;
-                                const yours = option.id === active.selected_option;
-                                const color = correct ? 'border-emerald-400/50 bg-emerald-500/10' : yours ? 'border-red-400/50 bg-red-500/10' : 'border-white/10';
-                                return <div key={option.id} className={`flex min-h-14 items-start gap-3 rounded-xl border p-3 ${color}`}>
-                                    <span className="rounded-md bg-white/10 px-2 py-1 text-sm font-bold">{option.id}</span>
-                                    <div className="min-w-0 flex-1">
-                                        {(correct || yours) && <p className={`mb-1 text-xs font-semibold ${correct ? 'text-emerald-300' : 'text-red-300'}`}>{correct ? 'Correct answer' : ''}{correct && yours ? ' · ' : ''}{yours ? 'Your answer' : ''}</p>}
-                                        <QuestionContent text={option.text} imageUrl={option.image} className="overflow-x-auto" />
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="bg-[#141414] border border-[#1f1f1f] rounded-[24px] p-5">
+                                <p className="text-[10px] text-neutral-500 uppercase tracking-widest mb-1.5">Avg Time</p>
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-xl font-bold text-[#E6E1E5] font-mono">{formatTime(data.stats.avg_time_ms)}</span>
+                                </div>
+                            </div>
+                            <div className="bg-[#141414] border border-[#1f1f1f] rounded-[24px] p-5">
+                                <p className="text-[10px] text-neutral-500 uppercase tracking-widest mb-1.5">Config</p>
+                                <div className="flex items-center gap-1.5">
+                                    <span className={`text-sm font-bold ${primaryColor}`}>{data.config.subject}</span>
+                                    <span className="text-neutral-600 text-xs">•</span>
+                                    <span className="text-xs font-bold text-[#CAC4D0] capitalize">{difficulty}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* RIGHT COLUMN - Topic Breakdown (8 cols) */}
+                    <div className="lg:col-span-8 flex flex-col">
+                        <div className="bg-[#141414] border border-[#1f1f1f] rounded-[24px] p-6 h-full">
+                            <h3 className="text-sm font-bold text-[#E6E1E5] mb-6 flex items-center gap-2">
+                                <TrendingUpIcon sx={{ fontSize: '1rem' }} className="text-[#CAC4D0]" />
+                                Topic Performance
+                            </h3>
+
+                            {data.topic_performance && data.topic_performance.length > 0 ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                                    {data.topic_performance.map(tp => {
+                                        let color = 'bg-[#4B191D]';
+                                        let textColor = 'text-[#FFB4AB]';
+                                        if (tp.accuracy >= 80) { color = 'bg-[#143224]'; textColor = 'text-[#6DD58C]'; }
+                                        else if (tp.accuracy >= 50) { color = 'bg-[#594100]'; textColor = 'text-[#FFB951]'; }
+
+                                        // Format topic name nicely: "speed_distance_time" -> "Speed Distance Time"
+                                        const formattedTopic = getTopicName(tp.topic);
+
+                                        return (
+                                            <div key={tp.topic} className="w-full">
+                                                <div className="flex justify-between items-center mb-1.5">
+                                                    <span className="text-xs font-bold text-[#CAC4D0] truncate pr-2">{formattedTopic}</span>
+                                                    <div className="text-right shrink-0">
+                                                        <span className={`text-xs font-bold ${textColor}`}>{tp.correct}/{tp.total}</span>
+                                                        <span className="text-[10px] text-neutral-600 ml-1 font-mono">({tp.accuracy}%)</span>
+                                                    </div>
+                                                </div>
+                                                <div className="h-1 w-full bg-[#1f1f1f] rounded-full overflow-hidden">
+                                                    <div
+                                                        className={`h-full ${color} transition-all duration-500`}
+                                                        style={{ width: `${Math.max(tp.accuracy, 5)}%` }} // Min 5% so bar is visible
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="h-32 flex items-center justify-center text-neutral-600 text-xs">
+                                    No topic data available
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Filters */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6">
+                    <div>
+                        <h2 className="text-xl font-medium tracking-tight text-[#E6E1E5] flex items-center gap-2">
+                            Detailed Question Review
+                        </h2>
+                    </div>
+
+                    <div className="flex max-w-full flex-wrap gap-1 self-start rounded-[24px] border border-[#1f1f1f] bg-[#141414] p-1.5 md:self-center">
+                        {filters.map(item => (
+                            <Link key={item.key} href={reviewHref(undefined, item.key)} scroll={false}
+                                aria-current={filter === item.key ? 'true' : undefined}
+                                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${filter === item.key ? 'bg-[#36343B] text-[#E6E1E5]' : 'text-[#CAC4D0] hover:bg-[#1f1f1f] hover:text-[#E6E1E5]'}`}>
+                                {item.label}
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Question Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filteredQuestions.map(question => {
+                        const status = statuses[question.status];
+                        const StatusIcon = status.icon;
+                        return (
+                            <article key={question.question_id} className={`flex h-full min-w-0 flex-col rounded-[24px] border bg-[#141414] p-6 transition-colors hover:border-[#CAC4D0] ${status.border}`}>
+                                <div className="mb-4 flex items-start justify-between gap-2">
+                                    <span className="rounded-full border border-[#1f1f1f] bg-[#0a0a0a] px-3 py-1.5 text-[10px] font-bold text-[#CAC4D0]">Q{question.order}</span>
+                                    <div className="flex items-center gap-2">
+                                        {question.flagged && <Flag className="h-4 w-4 text-amber-300" aria-label="Flagged" />}
+                                        <span className={`flex items-center gap-1.5 rounded-full border border-[#1f1f1f] bg-[#0a0a0a] px-3 py-1.5 text-[10px] font-bold ${status.color}`}>
+                                            <StatusIcon sx={{ fontSize: '0.8rem' }} />{status.label}
+                                        </span>
                                     </div>
-                                </div>;
-                            })}
-                        </div>
-                        <div className="mt-6 border-t border-white/10 pt-4">
-                            <h3 className="font-semibold text-white">Solution</h3>
-                            {active.solution ? <SolutionContent solution={active.solution} /> : <p className="mt-2 text-sm text-neutral-400">Solution unavailable.</p>}
-                            {active.solution_token && <AskAIClarification key={active.question_id} questionId={active.question_id} solutionToken={active.solution_token} />}
-                        </div>
-                        <nav aria-label="Review navigation" className="mt-4 flex justify-between gap-2">
-                            <button type="button" disabled={index <= 0} onClick={() => setSelected(filtered[index - 1].question_id)} className={button}><ArrowLeft className="h-4 w-4" /> Previous</button>
-                            <button type="button" disabled={index + 1 >= filtered.length} onClick={() => setSelected(filtered[index + 1].question_id)} className={button}>Next <ArrowRight className="h-4 w-4" /></button>
-                        </nav>
-                    </section> : <p className={panel}>No questions match this filter.</p>}
-                </div>}
+                                </div>
+
+                                <div className="mb-5 flex-1">
+                                    <div className="mb-3 flex flex-wrap gap-2">
+                                        {[question.pattern ? getTopicName(question.pattern) : '', question.difficulty, question.year].filter(Boolean).map(value => (
+                                            <span key={value} className="rounded-full border border-[#1f1f1f] bg-[#0a0a0a] px-2 py-1 text-[10px] uppercase tracking-wider text-[#938F99]">{value}</span>
+                                        ))}
+                                    </div>
+                                    <QuestionContent text={question.text} className="line-clamp-2 break-words text-[15px] font-medium leading-relaxed text-[#E6E1E5]" />
+                                </div>
+
+                                <div className="mt-auto flex items-center justify-between border-t border-[#1f1f1f] pt-4">
+                                    <div className="flex items-center gap-3">
+                                        {question.time_ms > 0 && <span className="flex items-center gap-1.5 text-xs text-[#CAC4D0]"><TimerIcon sx={{ fontSize: '0.9rem' }} /><span className="font-mono">{formatTime(question.time_ms)}</span></span>}
+                                        {question.status === 'INCORRECT' && <span className="text-xs"><span className="mr-1 font-bold text-[#FFB4AB] line-through">{question.selected_option}</span><span className="text-[#938F99]">→</span><span className="ml-1 font-bold text-[#6DD58C]">{question.correct_option}</span></span>}
+                                    </div>
+                                    <Link href={reviewHref(question.question_id)} aria-label={`Review question ${question.order}`} className="rounded-full p-2 text-[#CAC4D0] transition-colors hover:bg-[#1f1f1f] hover:text-[#E6E1E5]"><ArrowForwardIcon sx={{ fontSize: '1.2rem' }} /></Link>
+                                </div>
+                            </article>
+                        );
+                    })}
+                </div>
+
+                {filteredQuestions.length === 0 && (
+                    <div className="text-center py-20 text-neutral-500">
+                        <FilterIcon sx={{ fontSize: '3rem' }} className="mb-4 opacity-50" />
+                        <p>No questions found with this filter.</p>
+                    </div>
+                )}
             </main>
         </div>
     );

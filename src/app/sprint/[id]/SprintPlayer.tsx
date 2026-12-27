@@ -4,17 +4,17 @@ import { trackProductEvent } from '@/lib/product-analytics';
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Flag, Grid3X3, Timer, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Flag, Grid3X3, X } from 'lucide-react';
+import { TimerIcon } from '@/components/icons';
 import { QuestionContent } from '@/components/ui/QuestionContent';
 import { type SprintPlayerState, type SprintProgress } from '@/lib/sprint-player';
 import { getTopicName } from '@/lib/topicMapping';
 
-const panel = 'rounded-2xl border border-white/10 bg-neutral-900';
-const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/10 disabled:opacity-40';
+const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-700 px-3 py-2 text-sm font-bold text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-white disabled:opacity-40';
 
 function timeLabel(ms: number) {
     const seconds = Math.max(0, Math.ceil(ms / 1000));
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 export default function SprintPlayer({ initial }: { initial: SprintPlayerState }) {
@@ -31,6 +31,7 @@ export default function SprintPlayer({ initial }: { initial: SprintPlayerState }
     const pending = useRef(false);
     const timeoutTried = useRef(false);
     const finishDialog = useRef<HTMLDialogElement>(null);
+    const questionScroll = useRef<HTMLElement>(null);
     const mobileDialog = useRef<HTMLDialogElement>(null);
     const remaining = initial.deadline - now;
     const question = initial.questions[index];
@@ -38,7 +39,8 @@ export default function SprintPlayer({ initial }: { initial: SprintPlayerState }
     const answered = progress.filter(item => item.selected_option && item.selected_option !== 'SKIPPED').length;
     const skipped = progress.filter(item => item.selected_option === 'SKIPPED').length;
     const flagged = progress.filter(item => item.flagged).length;
-    const timerColor = remaining <= 30_000 ? 'text-red-400' : remaining <= 60_000 ? 'text-amber-400' : 'text-white';
+    const questionElapsed = (row?.time_ms ?? 0) + Math.max(0, Math.min(now, initial.deadline) - entered);
+    const timerColor = remaining <= 30_000 ? 'text-rose-500' : remaining <= 60_000 ? 'text-orange-500' : 'text-white';
 
     useEffect(() => {
         const start = performance.now();
@@ -124,7 +126,7 @@ export default function SprintPlayer({ initial }: { initial: SprintPlayerState }
             setIndex(data.current_index);
             if (update.navigate) {
                 setShowGrid(false);
-                window.scrollTo(0, 0);
+                questionScroll.current?.scrollTo(0, 0);
             }
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : 'Could not save your progress.');
@@ -159,13 +161,13 @@ export default function SprintPlayer({ initial }: { initial: SprintPlayerState }
                 {initial.questions.map((item, i) => {
                     const state = progress.find(entry => entry.question_id === item.id);
                     const status = state?.selected_option === 'SKIPPED' ? 'Skipped' : state?.selected_option ? 'Answered' : 'Unanswered';
-                    const color = status === 'Answered' ? 'border-violet-400/50 bg-violet-500/20 text-violet-200'
+                    const color = status === 'Answered' ? 'border-amber-500/50 bg-amber-500/10 text-amber-300'
                         : status === 'Skipped' ? 'border-neutral-500 bg-neutral-800 text-neutral-300' : 'border-white/10 text-neutral-400';
                     return (
                         <button key={item.id} type="button" disabled={busy || remaining <= 0} aria-current={i === index ? 'step' : undefined}
                             aria-label={`Question ${i + 1}, ${status}${state?.flagged ? ', flagged' : ''}`}
                             onClick={() => void update(item.id, { navigate: true })}
-                            className={`relative min-h-11 rounded-lg border text-sm font-semibold ${color} ${i === index ? 'ring-2 ring-white' : ''}`}>
+                            className={`relative min-h-11 rounded-lg border text-sm font-semibold ${color} ${i === index ? 'ring-2 ring-amber-500/60' : ''}`}>
                             {i + 1}
                             {state?.flagged && <Flag className="absolute right-0.5 top-0.5 h-3 w-3 text-amber-300" fill="currentColor" />}
                         </button>
@@ -176,80 +178,94 @@ export default function SprintPlayer({ initial }: { initial: SprintPlayerState }
     }
 
     return (
-        <main className="min-h-screen bg-[#0a0a0a] pb-24 text-white sm:pb-12">
-            <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0a0a0a]/95 backdrop-blur">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
-                    <div className="flex items-center gap-2 sm:gap-4">
-                        <span className={`inline-flex items-center gap-2 font-mono text-xl font-semibold tabular-nums sm:text-2xl ${timerColor}`}>
-                            <Timer className="h-5 w-5" /><span aria-label="Time remaining">{timeLabel(remaining)}</span>
+        <main className="fixed inset-0 z-50 flex flex-col bg-[#0f0f0f] font-sans text-neutral-200">
+            <header className="relative z-20 flex min-h-20 shrink-0 items-center justify-between gap-3 border-b border-neutral-800 bg-[#1a1a1a]/90 px-4 py-2 backdrop-blur-md sm:px-6 lg:px-8">
+                <div className="flex items-center gap-6">
+                    <div className="flex flex-col">
+                        <span className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-500">Time Remaining</span>
+                        <span className={`inline-flex items-center gap-1.5 font-mono text-2xl font-black tracking-tight tabular-nums sm:text-3xl ${timerColor}`}>
+                            <TimerIcon sx={{ fontSize: '1.8rem' }} /><span aria-label="Time remaining">{timeLabel(remaining)}</span>
                         </span>
-                        <span className="text-xs font-semibold text-neutral-400 sm:text-sm">{answered}/{initial.questions.length} answered</span>
                     </div>
-                    <div className="flex gap-2">
-                        <button type="button" aria-label="Question list" onClick={() => setShowGrid(true)} className={`${button} lg:hidden`}>
-                            <Grid3X3 className="h-4 w-4" />
-                        </button>
-                        <button type="button" onClick={() => setShowFinish(true)} className={button}>End Sprint</button>
+                    <div className="hidden h-10 flex-col justify-center border-l border-neutral-800 pl-6 sm:flex">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-neutral-500">Current Question</span>
+                        <span className="font-mono text-sm text-neutral-300">{timeLabel(questionElapsed)}</span>
                     </div>
                 </div>
-                <div role="progressbar" aria-label="Questions answered" aria-valuenow={answered} aria-valuemin={0} aria-valuemax={initial.questions.length || 1} className="h-1 bg-neutral-800">
-                    <div className="h-full bg-violet-500 transition-[width]" style={{ width: `${answered / Math.max(1, initial.questions.length) * 100}%` }} />
+                <div className="hidden min-w-0 max-w-[34%] flex-col items-center lg:absolute lg:left-1/2 lg:flex lg:-translate-x-1/2">
+                    <h1 className="mb-1 text-xs font-bold uppercase tracking-widest text-neutral-400">Question <span className="mx-1 text-lg text-white">{index + 1}</span> / {initial.questions.length}</h1>
+                    <div className="flex max-w-full gap-1.5 overflow-x-auto px-2 py-1" aria-label={`${answered} of ${initial.questions.length} answered`}>
+                        {initial.questions.map((item, position) => {
+                            const state = progress.find(entry => entry.question_id === item.id);
+                            const tone = position === index ? 'scale-125 bg-amber-500 ring-2 ring-amber-500/30' : state?.selected_option && state.selected_option !== 'SKIPPED' ? 'bg-neutral-500' : 'border border-neutral-700 bg-neutral-800';
+                            return <span key={item.id} aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${tone}`} />;
+                        })}
+                    </div>
+                </div>
+                <span aria-label={`Question ${index + 1} of ${initial.questions.length}`} className="rounded-full border border-neutral-700 bg-neutral-800/80 px-3 py-1.5 text-sm font-bold text-white lg:hidden">{index + 1} <span className="text-xs text-neutral-400">/ {initial.questions.length}</span></span>
+                <div className="flex shrink-0 gap-2">
+                    <button type="button" aria-label="Question list" onClick={() => setShowGrid(true)} className={`${button} lg:hidden`}>
+                        <Grid3X3 className="h-4 w-4" />
+                    </button>
+                    <button type="button" aria-label="End Sprint" onClick={() => setShowFinish(true)} className={`${button} hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-400`}><X className="h-4 w-4" /><span className="hidden sm:inline">End Sprint</span></button>
                 </div>
             </header>
 
-            <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[1fr_290px]">
-                <section className={`${panel} min-w-0 p-4 sm:p-7`} aria-label="Current question">
-                    <div className="mb-5 flex items-center justify-between gap-2">
-                        <div>
-                            <h1 className="text-lg font-bold sm:text-xl">Question {index + 1} of {initial.questions.length}</h1>
-                            <p className="text-xs text-neutral-400">
-                                {question?.pattern ? `${getTopicName(question.pattern)} · ` : ''}
-                                {timeLabel((row?.time_ms ?? 0) + Math.max(0, Math.min(now, initial.deadline) - entered))} on this question
-                            </p>
-                        </div>
-                        {!!question && <button type="button" className={`${button} ${row?.flagged ? 'text-amber-300' : ''}`}
-                            disabled={busy || remaining <= 0} aria-pressed={Boolean(row?.flagged)}
-                            onClick={() => void update(question.id, { flagged: !row?.flagged })}>
-                            <Flag className="h-4 w-4" fill={row?.flagged ? 'currentColor' : 'none'} /><span className="hidden sm:inline">Review later</span>
-                            <span className="sr-only sm:hidden">Review later</span>
-                        </button>}
-                    </div>
-                    <QuestionContent text={question?.text ?? 'No questions are available.'} imageUrl={question?.image} className="overflow-x-auto text-base leading-relaxed sm:text-lg" />
-                    <div className="mt-6 grid gap-3">
-                        {question?.options.map(option => (
-                            <button type="button" key={option.id} disabled={busy || remaining <= 0}
-                                aria-pressed={row?.selected_option === option.id}
-                                onClick={() => void update(question.id, { selected: option.id })}
-                                className={`flex min-h-14 w-full min-w-0 items-center gap-3 rounded-xl border p-3 text-left ${row?.selected_option === option.id ? 'border-violet-400 bg-violet-500/15 text-violet-100' : 'border-white/10 hover:bg-white/5'}`}>
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-semibold">{option.id}</span>
-                                <QuestionContent text={option.text} imageUrl={option.image} className="min-w-0 overflow-x-auto" />
-                            </button>
-                        ))}
-                    </div>
-                    {row?.selected_option === 'SKIPPED' && <p className="mt-4 text-sm text-neutral-400">Skipped. Select an answer to change your response.</p>}
-                    {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
-                    {remaining <= 0 && <p className="mt-4 text-sm text-amber-300">Time expired. <button type="button" className="underline" onClick={() => void finish()}>View results</button></p>}
+            <div role="progressbar" aria-label="Questions answered" aria-valuenow={answered} aria-valuemin={0} aria-valuemax={initial.questions.length || 1} className="h-1 shrink-0 bg-neutral-800 lg:hidden">
+                <div className="h-full bg-amber-500 transition-[width]" style={{ width: `${answered / Math.max(1, initial.questions.length) * 100}%` }} />
+            </div>
 
-                    <nav aria-label="Question navigation" className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 border-t border-white/10 bg-neutral-900 px-4 py-3 sm:static sm:mt-6 sm:border-none sm:p-0">
-                        <button type="button" disabled={index === 0 || busy || remaining <= 0} className={button}
-                            onClick={() => void update(initial.questions[index - 1].id, { navigate: true })}><ArrowLeft className="h-4 w-4" /> Previous</button>
-                        <button type="button" disabled={!question?.available || busy || remaining <= 0} className={button}
-                            onClick={() => void update(question.id, { selected: 'SKIPPED' })}>Skip</button>
-                        {index + 1 < initial.questions.length ? (
-                            <button type="button" disabled={busy || remaining <= 0} className={`${button} bg-violet-600 hover:bg-violet-500`}
-                                onClick={() => void update(initial.questions[index + 1].id, { navigate: true })}>Next <ArrowRight className="h-4 w-4" /></button>
-                        ) : <button type="button" className={`${button} bg-violet-600 hover:bg-violet-500`} onClick={() => setShowFinish(true)}>Finish</button>}
-                    </nav>
+            <div className="grid min-h-0 flex-1 lg:grid-cols-[1fr_290px]">
+                <section ref={questionScroll} className="min-w-0 overflow-y-auto" aria-label="Current question">
+                    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-md border border-neutral-700 bg-neutral-800 px-3 py-1 text-xs font-bold uppercase tracking-wide text-neutral-400">{initial.config.subject}</span>
+                                {question?.pattern && <span className="rounded-md border border-neutral-700 bg-neutral-800 px-3 py-1 text-xs font-bold uppercase tracking-wide text-neutral-400">{getTopicName(question.pattern)}</span>}
+                            </div>
+                            {!!question && <button type="button" className={`${button} ${row?.flagged ? 'border-amber-500/50 text-amber-300' : ''}`}
+                                disabled={busy || remaining <= 0} aria-pressed={Boolean(row?.flagged)}
+                                onClick={() => void update(question.id, { flagged: !row?.flagged })}>
+                                <Flag className="h-4 w-4" fill={row?.flagged ? 'currentColor' : 'none'} /><span>Review later</span>
+                            </button>}
+                        </div>
+                        <QuestionContent text={question?.text ?? 'No questions are available.'} imageUrl={question?.image} className="overflow-x-auto text-lg leading-relaxed text-neutral-100 md:text-xl" />
+                        <div className="mt-8 grid max-w-2xl gap-3">
+                            {question?.options.map(option => {
+                                const selected = row?.selected_option === option.id;
+                                return <button type="button" key={option.id} disabled={busy || remaining <= 0} aria-pressed={selected}
+                                    onClick={() => void update(question.id, { selected: option.id })}
+                                    className={`group flex min-h-14 w-full min-w-0 items-start gap-4 rounded-xl border-2 p-3 text-left transition-colors sm:p-4 ${selected ? 'border-amber-500 bg-amber-500/10 shadow-[0_0_20px_rgba(245,158,11,0.15)]' : 'border-neutral-800 bg-neutral-900/40 hover:border-neutral-600 hover:bg-neutral-800'}`}>
+                                    <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${selected ? 'bg-amber-500 text-black' : 'bg-neutral-800 text-neutral-400 group-hover:bg-neutral-700'}`}>{option.id}</span>
+                                    <QuestionContent text={option.text} imageUrl={option.image} className="min-w-0 overflow-x-auto pt-1" />
+                                </button>;
+                            })}
+                        </div>
+                        {row?.selected_option === 'SKIPPED' && <p className="mt-4 text-sm text-neutral-400">Skipped. Select an answer to change your response.</p>}
+                        {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
+                        {remaining <= 0 && <p className="mt-4 text-sm text-amber-300">Time expired. <button type="button" className="underline" onClick={() => void finish()}>View results</button></p>}
+                    </div>
                 </section>
 
-                <aside className={`${panel} hidden self-start p-4 lg:sticky lg:top-24 lg:block`} aria-label="Question list">
-                    <h2 className="mb-3 font-bold">Questions</h2>
+                <aside className="hidden overflow-y-auto border-l border-neutral-800 bg-[#141414] p-6 lg:block" aria-label="Question list">
+                    <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-neutral-400">Questions</h2>
                     {questionGrid()}
                     <p className="mt-4 text-xs leading-relaxed text-neutral-400">{answered} answered · {skipped} skipped · {flagged} flagged</p>
                 </aside>
             </div>
 
-            <dialog ref={mobileDialog} onClose={() => setShowGrid(false)} className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[75dvh] w-full max-w-none rounded-t-2xl border border-white/15 bg-neutral-900 p-5 text-white backdrop:bg-black/70">
+            <nav aria-label="Question navigation" className="flex shrink-0 items-center gap-2 border-t border-neutral-800 bg-[#1a1a1a] px-4 py-3 sm:gap-3 lg:px-8">
+                <button type="button" disabled={index === 0 || busy || remaining <= 0} className={`${button} flex-1 sm:max-w-48`}
+                    onClick={() => void update(initial.questions[index - 1].id, { navigate: true })}><ArrowLeft className="h-4 w-4" /> Previous</button>
+                <button type="button" disabled={!question?.available || busy || remaining <= 0} className={`${button} flex-1 sm:max-w-48`}
+                    onClick={() => void update(question.id, { selected: 'SKIPPED' })}>Skip</button>
+                {index + 1 < initial.questions.length ? (
+                    <button type="button" disabled={busy || remaining <= 0} className={`${button} flex-[1.3] border-transparent bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-orange-500 sm:max-w-64`}
+                        onClick={() => void update(initial.questions[index + 1].id, { navigate: true })}>Next <ArrowRight className="h-4 w-4" /></button>
+                ) : <button type="button" className={`${button} flex-[1.3] border-transparent bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-orange-500 sm:max-w-64`} onClick={() => setShowFinish(true)}>Finish</button>}
+            </nav>
+
+            <dialog ref={mobileDialog} onClose={() => setShowGrid(false)} className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[75dvh] w-full max-w-none rounded-t-2xl border border-neutral-700 bg-[#1a1a1a] p-5 text-white backdrop:bg-black/70">
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="font-bold">Questions</h2>
                     <button type="button" onClick={() => setShowGrid(false)} className={button} aria-label="Close question list"><X className="h-4 w-4" /></button>
@@ -258,13 +274,13 @@ export default function SprintPlayer({ initial }: { initial: SprintPlayerState }
                 <p className="mt-4 text-xs text-neutral-400">{answered} answered · {skipped} skipped · {flagged} flagged</p>
             </dialog>
 
-            <dialog ref={finishDialog} onClose={() => setShowFinish(false)} className={`${panel} m-auto w-[calc(100%-2rem)] max-w-md p-6 text-white backdrop:bg-black/70`}>
+            <dialog ref={finishDialog} onClose={() => setShowFinish(false)} className={`rounded-2xl border border-neutral-700 bg-[#1a1a1a] shadow-2xl m-auto w-[calc(100%-2rem)] max-w-md p-6 text-white backdrop:bg-black/70`}>
                 <h2 className="text-xl font-bold">End this sprint?</h2>
                 <p className="mt-3 text-sm text-neutral-300">{answered} answered, {skipped} skipped, {initial.questions.length - answered - skipped} unanswered, {flagged} flagged. Finish to see answers and solutions.</p>
                 {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
                 <div className="mt-6 flex flex-wrap justify-end gap-2">
                     <button type="button" className={button} onClick={() => setShowFinish(false)}>Continue sprint</button>
-                    <button type="button" disabled={busy} className={`${button} bg-violet-600 hover:bg-violet-500`} onClick={() => void finish()}>Finish &amp; review</button>
+                    <button type="button" disabled={busy} className={`${button} border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300`} onClick={() => void finish()}>Finish &amp; review</button>
                 </div>
             </dialog>
         </main>

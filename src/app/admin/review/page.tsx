@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { Archive, Check, Pencil, RotateCcw, Save, X } from 'lucide-react';
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { MathText } from '@/components/ui/MathText';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,15 +24,23 @@ type Question = Content & {
     __v?: number;
     source: { exam: string; year: number; shift: string; file_name?: string; question_number?: number; pages?: number[] };
     verification?: { marker: string; page: number };
+    question_number?: number;
     archived_at?: string;
     is_live: boolean;
     needs_review?: boolean;
     needs_image_review?: boolean;
 };
 type Queue = { questions: Question[]; pagination: { total: number; totalPages: number; page: number } };
-const input = 'w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-neutral-100';
-const button = 'rounded-lg border border-neutral-700 px-3 py-2 text-sm hover:border-amber-500 disabled:opacity-40';
-const primary = 'rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-black hover:bg-amber-400 disabled:opacity-40';
+type CollectionStats = { total: number; verified: number; unverified: number; needImages: number };
+const input = 'w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500';
+const button = 'inline-flex items-center justify-center gap-2 rounded-lg border border-gray-600 bg-gray-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-600 disabled:opacity-40';
+const primary = 'inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-40';
+const queueFilters = [
+    { value: 'draft', label: 'Draft' },
+    { value: 'published', label: 'Published' },
+    { value: 'archived', label: 'Archived' },
+    { value: 'all', label: 'All' },
+];
 
 function Asset({ value, alt }: { value?: string; alt: string }) {
     if (!value || !/^(?:https:\/\/|\/api\/question-media\/|\/pyq\/)/i.test(value)) return null;
@@ -53,6 +62,7 @@ export default function ReviewPage() {
     const [page, setPage] = useState(1);
     const [reload, setReload] = useState(0);
     const [useQuestionLink, setUseQuestionLink] = useState(true);
+    const [stats, setStats] = useState<CollectionStats>();
     const [queue, setQueue] = useState<Queue | null>(null);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -69,6 +79,15 @@ export default function ReviewPage() {
             .catch(cause => { if (!abort.signal.aborted) setError(cause.message); });
         return () => abort.abort();
     }, [filter, page, reload, subject, useQuestionLink]);
+
+    useEffect(() => {
+        const abort = new AbortController();
+        fetch('/api/admin/stats', { signal: abort.signal, cache: 'no-store' })
+            .then(responseJson)
+            .then(setStats)
+            .catch(() => { if (!abort.signal.aborted) setStats(undefined); });
+        return () => abort.abort();
+    }, [reload]);
 
     function selectQueue(value: string, nextSubject = subject) {
         setEditing(null);
@@ -129,44 +148,96 @@ export default function ReviewPage() {
         }
     }
 
-    return <main className="min-h-screen bg-[#0f0f0f] p-5 text-white sm:p-8">
-        <div className="mx-auto max-w-5xl space-y-5">
-            <h1 className="text-3xl font-bold">Question review</h1>
-            <div className="flex flex-wrap gap-4">
-                <label>Status <select className={input} value={filter} onChange={event => selectQueue(event.target.value)}>
-                    <option value="draft">Draft</option><option value="published">Published</option>
-                    <option value="archived">Archived</option><option value="all">All</option>
-                </select></label>
-                <label>Subject <select className={input} value={subject} onChange={event => selectQueue(filter, event.target.value)}>
-                    <option value="">All subjects</option><option value="QUANT">Quant</option><option value="REASONING">Reasoning</option>
-                </select></label>
+    return <main className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-900 to-gray-800 text-white">
+        <header className="sticky top-0 z-10 border-b border-gray-700 bg-gray-800/50 backdrop-blur-sm">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+                <div>
+                    <h1 className="bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-2xl font-bold text-transparent">Question Review</h1>
+                    <p className="mt-1 text-sm text-gray-400">Review, edit, and upload images for extracted questions</p>
+                </div>
+                <label className="flex items-center gap-2 text-sm text-gray-300">Subject
+                    <select className="rounded-lg border border-gray-600 bg-gray-700 px-3 py-2 text-sm text-white" value={subject} onChange={event => selectQueue(filter, event.target.value)}>
+                        <option value="">All subjects</option><option value="QUANT">Quant</option><option value="REASONING">Reasoning</option>
+                    </select>
+                </label>
             </div>
+        </header>
+
+        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+            <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <div className="flex flex-col-reverse rounded-xl border border-gray-700 bg-gradient-to-br from-gray-800 to-gray-900 p-4">
+                    <dt className="text-sm text-gray-400">Total in Collection</dt><dd className="text-3xl font-bold">{stats?.total ?? '—'}</dd>
+                </div>
+                <div className="flex flex-col-reverse rounded-xl border border-green-800/50 bg-gradient-to-br from-green-900/50 to-gray-900 p-4">
+                    <dt className="text-sm text-gray-400">Published</dt><dd className="text-3xl font-bold text-green-400">{stats?.verified ?? '—'}</dd>
+                </div>
+                <div className="flex flex-col-reverse rounded-xl border border-yellow-800/50 bg-gradient-to-br from-yellow-900/50 to-gray-900 p-4">
+                    <dt className="text-sm text-gray-400">Not Live</dt><dd className="text-3xl font-bold text-yellow-400">{stats?.unverified ?? '—'}</dd>
+                </div>
+                <div className="flex flex-col-reverse rounded-xl border border-orange-800/50 bg-gradient-to-br from-orange-900/50 to-gray-900 p-4">
+                    <dt className="text-sm text-gray-400">Need Images</dt><dd className="text-3xl font-bold text-orange-400">{stats?.needImages ?? '—'}</dd>
+                </div>
+            </dl>
+
+            <fieldset className="flex flex-wrap gap-2">
+                <legend className="sr-only">Status</legend>
+                {queueFilters.map(item => <button key={item.value} type="button" aria-pressed={filter === item.value}
+                    onClick={() => selectQueue(item.value)}
+                    className={`rounded-lg border px-4 py-2 font-medium transition ${filter === item.value ? 'border-blue-600 bg-blue-600 text-white shadow-lg shadow-blue-500/25' : 'border-gray-700 bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>
+                    {item.label}
+                </button>)}
+            </fieldset>
             {error && <p role="alert" className="text-rose-300">{error} <button className="underline" onClick={() => { setError(''); setReload(value => value + 1); }}>Refresh</button></p>}
             {notice && <p role="status" className="text-emerald-300">{notice}</p>}
-            {!queue && !error && <p>Loading questions…</p>}
-            {queue?.questions.length === 0 && <p>No questions match these filters.</p>}
+            {!queue && !error && <p role="status" className="py-12 text-center text-gray-400"><span className="mx-auto mb-3 block h-8 w-8 animate-spin rounded-full border-b-2 border-blue-500" />Loading questions…</p>}
+            {queue?.questions.length === 0 && <p className="rounded-xl border border-gray-700 bg-gray-800/50 py-12 text-center text-gray-400">No questions match these filters.</p>}
             {queue?.questions.map(question => {
                 const draft = editing?.id === question._id ? editing.content : null;
                 const active = draft ?? question;
                 const published = question.is_live && !question.needs_image_review && !question.needs_review;
                 const disabled = busy === question._id;
-                return <article key={question._id} className="space-y-4 rounded-2xl border border-neutral-800 bg-[#191919] p-5">
-                    <div className="flex flex-wrap justify-between gap-2 text-sm text-neutral-300">
-                        <span>{question.subject} · {question.pattern} · {question.difficulty}</span>
-                        <span>{question.archived_at ? 'Archived' : published ? 'Published' : 'Draft'}</span>
-                    </div>
-                    <p className="break-words text-xs text-neutral-400">{question.source.exam} · {question.source.shift}
+                const number = question.source.question_number ?? question.question_number;
+                const status = question.archived_at ? 'Archived' : published ? 'Published' : 'Draft';
+                const cardBorder = published ? 'border-green-500/30 hover:border-green-500/50' : question.needs_image_review ? 'border-orange-500/30 hover:border-orange-500/50' : 'border-gray-700 hover:border-gray-600';
+                const difficultyColor = question.difficulty === 'EASY' ? 'bg-emerald-500/20 text-emerald-400' : question.difficulty === 'MEDIUM' ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400';
+                return <article key={question._id} className={`overflow-hidden rounded-2xl border bg-gray-800/80 transition hover:shadow-xl ${cardBorder}`}>
+                    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-700 bg-gray-900/50 px-4 py-4 sm:px-6">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {number && <span className="rounded-full bg-blue-600 px-3 py-1 text-sm font-bold text-white">Q.{number}</span>}
+                            <span className={`rounded px-2 py-1 text-xs font-medium ${question.subject === 'REASONING' ? 'bg-purple-500/20 text-purple-400' : 'bg-cyan-500/20 text-cyan-400'}`}>{question.subject}</span>
+                            <span className={`rounded px-2 py-1 text-xs font-medium ${difficultyColor}`}>{question.difficulty}</span>
+                            {question.needs_image_review && <span className="rounded bg-orange-500/20 px-2 py-1 text-xs font-medium text-orange-400">Needs Image</span>}
+                            <span className={`rounded px-2 py-1 text-xs font-medium ${published ? 'bg-green-500/20 text-green-400' : 'bg-gray-700 text-gray-200'}`}>{status}</span>
+                        </div>
+                        {draft ? <div className="flex flex-wrap gap-2">
+                            <button className={primary} disabled={disabled} onClick={() => change(question, 'edit')}><Save className="h-4 w-4" /> Save draft</button>
+                            <button className={button} disabled={disabled} onClick={() => setEditing(null)}><X className="h-4 w-4" /> Cancel</button>
+                        </div> : <div className="flex flex-wrap gap-2">
+                        {!question.archived_at && (admin || !question.is_live) && <button className={button} disabled={disabled}
+                            onClick={() => { setEditing({ id: question._id, content: question }); setError(''); }}><Pencil className="h-4 w-4" /> Edit</button>}
+                        {admin && !question.archived_at && !published && <button className={primary} disabled={disabled} onClick={() => change(question, 'approve')}><Check className="h-4 w-4" /> Approve and publish</button>}
+                        {admin && !question.archived_at && <button className={button} disabled={disabled} onClick={() => change(question, 'archive')}><Archive className="h-4 w-4" /> Archive</button>}
+                        {admin && question.archived_at && <button className={button} disabled={disabled} onClick={() => change(question, 'restore')}><RotateCcw className="h-4 w-4" /> Restore to drafts</button>}
+                    </div>}
+                    </header>
+                    <div className="space-y-4 p-4 sm:p-6">
+                    <p className="break-words text-xs text-gray-400">{question.source.exam} {question.source.year} · {question.source.shift} · {question.pattern}
                         {question.source.file_name && ` · ${question.source.file_name}`}
-                        {question.source.question_number && ` · Q${question.source.question_number}`}
                         {question.source.pages?.length ? ` · PDF page ${question.source.pages.join(', ')}` : ''}
                     </p>
-                    {draft ? <label className="block">Prompt<textarea rows={4} className={input} value={draft.text} onChange={event => edit({ text: event.target.value })} /></label>
-                        : <MathText className="block whitespace-pre-wrap">{question.text}</MathText>}
-                    <Asset value={active.image} alt="Question prompt or diagram" />
-                    {draft && <label className="block text-sm">Prompt image <input type="file" accept="image/png,image/jpeg,image/webp" disabled={disabled} onChange={event => upload(event, question)} /></label>}
+                    <div className={`grid gap-4 ${active.image || draft ? 'lg:grid-cols-3' : ''}`}>
+                        <div className={active.image || draft ? 'lg:col-span-2' : undefined}>
+                            {draft ? <label className="block text-sm text-gray-300">Prompt<textarea rows={4} className={input} value={draft.text} onChange={event => edit({ text: event.target.value })} /></label>
+                                : <MathText className="block whitespace-pre-wrap leading-relaxed text-gray-200">{question.text}</MathText>}
+                        </div>
+                        {(active.image || draft) && <div>
+                            <Asset value={active.image} alt="Question prompt or diagram" />
+                            {draft && <label className="block text-sm text-gray-300">Prompt image <input className="mt-1 block max-w-full text-sm" type="file" accept="image/png,image/jpeg,image/webp" disabled={disabled} onChange={event => upload(event, question)} /></label>}
+                        </div>}
+                    </div>
                     <ol className="grid gap-3 md:grid-cols-2">
-                        {active.options.map(option => <li key={option.id} className={`rounded-lg border p-3 ${option.id === active.correct_option ? 'border-emerald-600 bg-emerald-950/30' : 'border-neutral-700'}`}>
-                            <p className="mb-2 text-sm font-semibold">{option.id}{option.id === active.correct_option && ' · Correct answer'}</p>
+                        {active.options.map(option => <li key={option.id} className={`rounded-xl border p-4 ${option.id === active.correct_option ? 'border-green-500/50 bg-gradient-to-br from-green-900/30 to-green-900/10' : 'border-gray-700 bg-gray-900/50'}`}>
+                            <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><span className={`grid h-7 w-7 place-content-center rounded-md ${option.id === active.correct_option ? 'bg-green-600' : 'bg-gray-700'}`}>{option.id}</span>{option.id === active.correct_option && <span className="text-green-400">Correct answer</span>}</p>
                             {draft ? <input aria-label={`Option ${option.id}`} className={input} value={option.text}
                                 onChange={event => edit({ options: draft.options.map(item => item.id === option.id ? { ...item, text: event.target.value } : item) })} />
                                 : <MathText>{option.text}</MathText>}
@@ -174,7 +245,7 @@ export default function ReviewPage() {
                             {draft && <label className="block text-sm">Option {option.id} image <input type="file" accept="image/png,image/jpeg,image/webp" disabled={disabled} onChange={event => upload(event, question, option.id)} /></label>}
                         </li>)}
                     </ol>
-                    {question.verification && <p className="text-sm text-neutral-400">PDF key {question.verification.marker} on page {question.verification.page}</p>}
+                    {question.verification && <p className="text-sm text-gray-400">PDF key {question.verification.marker} on page {question.verification.page}</p>}
                     {!draft && question.hint && <div><h2 className="text-sm font-semibold">Hint</h2><MathText className="block whitespace-pre-wrap">{question.hint}</MathText></div>}
                     {!draft && question.solution && <div><h2 className="text-sm font-semibold">Solution</h2><MathText className="block whitespace-pre-wrap">{question.solution}</MathText></div>}
                     {draft ? <>
@@ -194,20 +265,11 @@ export default function ReviewPage() {
                         </div>
                         <label className="block">Hint<textarea rows={2} className={input} value={draft.hint ?? ''} onChange={event => edit({ hint: event.target.value })} /></label>
                         <label className="block">Solution<textarea rows={3} className={input} value={draft.solution ?? ''} onChange={event => edit({ solution: event.target.value })} /></label>
-                        <div className="flex gap-2">
-                            <button className={primary} disabled={disabled} onClick={() => change(question, 'edit')}>Save draft</button>
-                            <button className={button} disabled={disabled} onClick={() => setEditing(null)}>Cancel</button>
-                        </div>
-                    </> : <div className="flex flex-wrap gap-2">
-                        {!question.archived_at && (admin || !question.is_live) && <button className={button} disabled={disabled}
-                            onClick={() => { setEditing({ id: question._id, content: question }); setError(''); }}>Edit</button>}
-                        {admin && !question.archived_at && !published && <button className={primary} disabled={disabled} onClick={() => change(question, 'approve')}>Approve and publish</button>}
-                        {admin && !question.archived_at && <button className={button} disabled={disabled} onClick={() => change(question, 'archive')}>Archive</button>}
-                        {admin && question.archived_at && <button className={button} disabled={disabled} onClick={() => change(question, 'restore')}>Restore to drafts</button>}
-                    </div>}
+                    </> : null}
+                    </div>
                 </article>;
             })}
-            {queue && queue.pagination.total > 0 && <nav aria-label="Question pages" className="flex items-center gap-4">
+            {queue && queue.pagination.total > 0 && <nav aria-label="Question pages" className="flex flex-wrap items-center gap-4 rounded-xl border border-gray-700 bg-gray-800/50 p-4 text-sm text-gray-300">
                 <button className={button} disabled={queue.pagination.page === 1} onClick={() => setPage(queue.pagination.page - 1)}>Previous</button>
                 <span>Page {queue.pagination.page} of {queue.pagination.totalPages} · {queue.pagination.total} questions</span>
                 <button className={button} disabled={queue.pagination.page === queue.pagination.totalPages} onClick={() => setPage(queue.pagination.page + 1)}>Next</button>
