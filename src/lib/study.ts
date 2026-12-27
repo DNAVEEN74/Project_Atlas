@@ -22,6 +22,7 @@ export interface StudyListItem {
     pattern: string;
     subject: 'QUANT' | 'REASONING';
     difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+    source?: { exam?: string; year?: number };
     note: string;
     reviewDue: string | null;
 }

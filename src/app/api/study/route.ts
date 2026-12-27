@@ -8,7 +8,7 @@ import StudyCollection from '@/core/models/StudyCollection';
 import StudyQuestion from '@/core/models/StudyQuestion';
 import { ApiError, apiError } from '@/lib/api-error';
 import { getCurrentUser } from '@/lib/auth';
-import { isQuestionId, questionNumber } from '@/lib/practice';
+import { isQuestionId, parsePracticeFilters, questionNumber } from '@/lib/practice';
 import { duplicateQuestionNumbers, practiceQuestions, questionSlug } from '@/lib/practice-catalog';
 import { nextReviewInterval, type StudyListItem, type StudyQuestionData } from '@/lib/study';
 
@@ -65,12 +65,13 @@ async function listStudyQuestions(userId: string, params: URLSearchParams) {
         throw new ApiError(400, 'Unknown study list');
     }
 
-    const questionFilter = { ...practiceQuestions, _id: { $in: ids } };
+    const { difficulty } = parsePracticeFilters(params);
+    const questionFilter = { ...practiceQuestions, _id: { $in: ids }, ...(view === 'bookmarks' && difficulty ? { difficulty } : {}) };
     const total = await Question.countDocuments(questionFilter);
     const pages = Math.ceil(total / limit);
     const page = Math.min(requestedPage, Math.max(1, pages));
     const [questions, collections] = await Promise.all([
-        Question.find(questionFilter).select('text pattern subject difficulty question_number')
+        Question.find(questionFilter).select('text pattern subject difficulty question_number source.exam source.year')
             .sort({ question_number: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
         collectionsFor(userId),
     ]);
@@ -85,6 +86,7 @@ async function listStudyQuestions(userId: string, params: URLSearchParams) {
         return {
             id, slug: questionSlug(question, duplicates), number: questionNumber(question.question_number),
             text: question.text, pattern: question.pattern, subject: question.subject, difficulty: question.difficulty,
+            source: question.source ? { exam: question.source.exam, year: question.source.year } : undefined,
             note: detail?.note || '', reviewDue: detail?.review_due_at?.toISOString() || null,
         };
     });

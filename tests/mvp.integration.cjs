@@ -174,6 +174,22 @@ test('practice and sprint transactions against an isolated replica set', async t
             await Question.deleteMany({ _id: { $in: fixtures.map(row => row._id) } });
         }
     });
+    await t.test('bookmark filters retain source labels and exclude other difficulties before pagination', async () => {
+        const { GET, POST } = services('src/app/api/study/route.ts');
+        const list = async difficulty => {
+            const response = await GET({ nextUrl: new URL('http://localhost/api/study?difficulty=' + difficulty) });
+            assert.equal(response.status, 200);
+            return response.json();
+        };
+        const toggle = add => POST(post({ action: 'bookmark', questionId: first.id, add }));
+        assert.equal((await toggle(true)).status, 200);
+        const easy = await list('EASY');
+        assert.equal(easy.total, 1);
+        assert.deepEqual(easy.data[0].source, { exam: 'SSC CGL', year: 2024 });
+        assert.equal((await list('HARD')).total, 0);
+        assert.equal((await toggle(false)).status, 200);
+        assert.equal((await list('EASY')).total, 0);
+    });
     await t.test('notes, export and transactional deletion stay scoped to the current account', async () => {
         const { POST } = services('src/app/api/study/route.ts');
         const { accountExport, deleteAccount } = services('src/lib/account.ts');

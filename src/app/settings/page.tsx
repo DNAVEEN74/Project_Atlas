@@ -7,8 +7,8 @@ import Header from '@/components/layout/Header';
 import { useAuth } from '@/contexts/AuthContext';
 import { practiceFetch } from '@/lib/practice-browser';
 
-const field = 'mt-1 block min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm';
-const card = 'space-y-3 rounded-xl border border-border bg-card p-4 sm:p-6';
+const field = 'block w-full rounded-lg bg-neutral-900 p-3 mt-2';
+const card = 'bg-[#191919] border border-neutral-800 rounded-2xl p-6';
 const control = 'inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50';
 const headers = { 'Content-Type': 'application/json' };
 
@@ -90,30 +90,30 @@ export default function SettingsPage() {
         } finally { setBusy(''); }
     }
 
-    return <>
+    return <div className="min-h-screen bg-[#0f0f0f] text-white">
         <Header activePage="dashboard" />
-        <main className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-7">
+        <main className="mx-auto max-w-4xl space-y-6 px-6 py-6">
             <h1 className="text-3xl font-bold">Settings</h1>
             {loading ? <p className="text-sm text-muted-foreground">Loading settings…</p>
                 : !user ? <Link href="/login" className="text-amber-400">Sign in to manage settings</Link>
                 : <>
                     {message && <p role="status" className="rounded-lg border border-emerald-500/30 p-3 text-sm text-emerald-400">{message}</p>}
-                    <form id="study-preferences" onSubmit={save} className={`${card} scroll-mt-20`}>
+                    <form id="study-preferences" onSubmit={save} className={`${card} space-y-4 scroll-mt-20`}>
                         <h2 className="text-xl font-semibold">Study preferences</h2>
                         <div className="grid gap-4 sm:grid-cols-3">
-                            <label className="text-sm">Daily Quant goal<input name="quant" type="number" required min={5} max={100} defaultValue={user.dailyQuantGoal} className={field} /></label>
-                            <label className="text-sm">Daily Reasoning goal<input name="reasoning" type="number" required min={5} max={100} defaultValue={user.dailyReasoningGoal} className={field} /></label>
-                            <label className="text-sm">Target year<input name="year" type="number" required min={currentYear} max={currentYear + 5} defaultValue={Math.max(currentYear, user.targetYear)} className={field} /></label>
+                            <label>Daily Quant goal<input name="quant" type="number" required min={5} max={100} defaultValue={user.dailyQuantGoal} className={field} /></label>
+                            <label>Daily Reasoning goal<input name="reasoning" type="number" required min={5} max={100} defaultValue={user.dailyReasoningGoal} className={field} /></label>
+                            <label>Target year<input name="year" type="number" required min={currentYear} max={currentYear + 5} defaultValue={Math.max(currentYear, user.targetYear)} className={field} /></label>
                         </div>
                         {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
-                        <button disabled={Boolean(busy)} className="min-h-11 rounded-lg bg-amber-500 px-4 text-sm font-semibold text-neutral-950 disabled:opacity-50">{busy === 'preferences' ? 'Saving…' : 'Save preferences'}</button>
+                        <button disabled={Boolean(busy)} className="bg-amber-500 text-black px-5 py-3 rounded-xl disabled:opacity-50">{busy === 'preferences' ? 'Saving…' : 'Save preferences'}</button>
                     </form>
-                    <section className={card}>
-                        <h2 className="text-xl font-semibold">Account</h2>
-                        <p className="text-sm text-muted-foreground">{user.email}</p>
-                        <Link href="/profile" className="text-sm text-amber-400 hover:underline">Edit profile, photo or password</Link>
+                    <section className={card + ' space-y-3'}>
+                        <h2 className="text-xl font-semibold">Account and security</h2>
+                        <p className="break-words">{user.email}</p>
+                        <Link href="/profile" className="text-amber-400 hover:underline">Edit profile, avatar or password</Link>
                     </section>
-                    <section className={card}>
+                    <section className={card + ' space-y-3'}>
                         <h2 className="text-xl font-semibold">Account data</h2>
                         <div className="flex flex-wrap gap-2">
                             <button type="button" className={control} disabled={Boolean(busy)} onClick={() => choose('download')}>Download my data</button>
@@ -136,5 +136,5 @@ export default function SettingsPage() {
                     </section>
                 </>}
         </main>
-    </>;
+    </div>;
 }
